@@ -1,0 +1,4200 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tổng quan Bảo Nông</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f3;color:#1c2a1c;padding-bottom:76px}
+.top{position:sticky;top:0;z-index:10;background:#2e7d32;color:#fff;padding:10px 14px;font-size:14px}
+.top b{font-size:17px}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.chip{background:rgba(255,255,255,.18);border-radius:20px;padding:3px 10px;font-size:12.5px}
+main{padding:14px;max-width:900px;margin:auto}h2{margin:18px 0 8px;font-size:19px}h3{margin:14px 0 6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}.card b{font-size:21px;display:block;margin-top:4px}.muted{color:#667;font-size:13px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}th,td{padding:8px;border-bottom:1px solid #e3e8e3;text-align:left;vertical-align:top;font-size:14.5px}th{background:#eef5ee}
+input,select{padding:10px;border:1px solid #bbb;border-radius:8px;font-size:15px;width:100%}label{font-size:13px;color:#445;display:block;margin:10px 0 4px}
+.btn{background:#2e7d32;color:#fff;border:0;border-radius:9px;padding:11px 16px;font-size:15px;cursor:pointer}.btn2{background:#eef5ee;border:1px solid #b9cdb9;border-radius:9px;padding:9px 13px;cursor:pointer}
+.btn-orange{background:#ef6c00;color:#fff;border:0;border-radius:9px;padding:9px 13px;cursor:pointer;font-weight:700}
+.tag{background:#fff3cd;border-radius:6px;padding:2px 8px;white-space:nowrap;font-size:12.5px}.red{background:#f8d7da}.green{background:#d4edda}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ddd;display:flex;z-index:10}
+nav button{flex:1;padding:14px 4px;border:0;background:#fff;font-size:15px;cursor:pointer}nav button.on{color:#2e7d32;font-weight:800;border-top:3px solid #2e7d32}
+.day{background:#fff;border-radius:12px;padding:14px;margin-top:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer}
+.row{display:flex;gap:8px}.row>*{flex:1}.qty{width:64px;text-align:center}.pm{width:38px;height:38px;font-size:18px;border-radius:8px;border:1px solid #b9cdb9;background:#eef5ee;cursor:pointer}
+.prod{display:flex;justify-content:space-between;gap:8px;background:#fff;padding:10px;border-bottom:1px solid #e3e8e3;align-items:center}
+.note{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
+</style></head><body>
+<div class="top"><b>Thuốc Sâu Bảo Nông — Tổng quan</b><div id="clock"></div>
+<div class="chips" id="chips"></div></div>
+<main>
+<section id="p0">
+<h2>Tổng quan theo tháng</h2>
+<label>Chọn tháng</label><select id="month" onchange="renderMonth()"></select>
+<div class="cards" id="monthCards" style="margin-top:12px"></div>
+<h3>Chi phí cố định anh nhập thêm</h3>
+<div class="row"><input id="expName" placeholder="Tên chi phí (điện, mặt bằng…)"><input id="expAmt" type="number" min="0" placeholder="Số tiền (đ)"></div>
+<button class="btn" style="margin-top:8px" onclick="addExp()">Thêm chi phí</button>
+<div id="expList"></div>
+<h2>Theo ngày (kết quả quét 18:00)</h2><div id="days"></div>
+</section>
+<section id="p1" hidden>
+<h2>Hàng bán chạy cùng tháng năm trước</h2>
+<div class="note">Chưa có dữ liệu T12/2025 (bảng lợi nhuận tháng 8–12/2025 chưa được nạp vào thư mục chung). Dưới đây hiện tạm hàng bán chạy <b>T9/2026</b>, tháng gần nhất có dữ liệu.</div>
+<div id="best"></div>
+<h2>Tồn kho &amp; hạn sử dụng</h2>
+<label>Tìm món hàng</label><input id="iq" placeholder="Gõ tên món…" oninput="renderInv()">
+<div class="row"><div><label>Sắp xếp</label><select id="isort" onchange="renderInv()"><option value="hsd">Hạn sử dụng gần nhất</option><option value="low">Tồn thấp → cao</option><option value="high">Tồn cao → thấp</option></select></div>
+<div><label>Tình trạng</label><select id="ist" onchange="renderInv()"><option value="">Tất cả</option><option value="het">Hết hàng</option><option value="sap">Sắp hết (≤3)</option><option value="con">Còn hàng</option></select></div></div>
+<div id="inv"></div>
+</section>
+<section id="p2" hidden>
+<h2>Đặt hàng</h2>
+<div id="cartBox"></div>
+<label>Tìm món hàng</label><input id="oq" placeholder="Gõ tên món…" oninput="renderOrder()">
+<label>Lọc kho</label><select id="ofilter" onchange="renderOrder()"><option value="">Toàn bộ từ trước đến nay</option><option value="con">Có tồn kho</option><option value="het">Hết hàng</option><option value="sap">Sắp hết (≤3)</option></select>
+<p class="muted">Hiện tồn thấp → cao, gồm cả hết hàng. Chọn số lượng bằng nút −/+ hoặc gõ tay, chọn đơn vị, bấm Thêm vào đơn.</p>
+<div id="orderList"></div>
+</section>
+</main>
+<nav><button class="on" onclick="show(0,this)">Tổng quan</button><button onclick="show(1,this)">Hàng tồn</button><button onclick="show(2,this)">Đặt hàng</button></nav>
+<script>
+const D={
+ "cap_nhat": "15/12/2026",
+ "tong_tien_hang_ton_gia_ban": 537864500.0,
+ "thang": [
+  {
+   "month": 1,
+   "year": 2026,
+   "doanh_so": 171409000.0,
+   "tra_hang": null,
+   "loi_nhuan_tam_tinh": 55469162.0,
+   "sl_ban": 2416.0,
+   "nguon": "danh-muc-ton-kho-loi-nhuan-T1-T2-T3-T4-T5-T6-T7-T9-2026.csv / tong-hop-san-pham-loi-nhuan-2026.xlsx (thư mục chung Bảo Nông - Dữ liệu chung)"
+  },
+  {
+   "month": 2,
+   "year": 2026,
+   "doanh_so": 220071545.0,
+   "tra_hang": null,
+   "loi_nhuan_tam_tinh": 71215288.0,
+   "sl_ban": 2618.0,
+   "nguon": "danh-muc-ton-kho-loi-nhuan-T1-T2-T3-T4-T5-T6-T7-T9-2026.csv / tong-hop-san-pham-loi-nhuan-2026.xlsx (thư mục chung Bảo Nông - Dữ liệu chung)"
+  },
+  {
+   "month": 3,
+   "year": 2026,
+   "doanh_so": 208247850.0,
+   "tra_hang": null,
+   "loi_nhuan_tam_tinh": 68506402.0,
+   "sl_ban": 2470.0,
+   "nguon": "danh-muc-ton-kho-loi-nhuan-T1-T2-T3-T4-T5-T6-T7-T9-2026.csv / tong-hop-san-pham-loi-nhuan-2026.xlsx (thư mục chung Bảo Nông - Dữ liệu chung)"
+  },
+  {
+   "month": 4,
+   "year": 2026,
+   "doanh_so": 146895000.0,
+   "tra_hang": null,
+   "loi_nhuan_tam_tinh": 45475392.0,
+   "sl_ban": 1826.0,
+   "nguon": "danh-muc-ton-kho-loi-nhuan-T1-T2-T3-T4-T5-T6-T7-T9-2026.csv / tong-hop-san-pham-loi-nhuan-2026.xlsx (thư mục chung Bảo Nông - Dữ liệu chung)"
+  },
+  {
+   "month": 5,
+   "year": 2026,
+   "doanh_so": 120505000.0,
+   "tra_hang": null,
+   "loi_nhuan_tam_tinh": 34621116.0,
+   "sl_ban": 1525.0,
+   "nguon": "danh-muc-ton-kho-loi-nhuan-T1-T2-T3-T4-T5-T6-T7-T9-2026.csv / tong-hop-san-pham-loi-nhuan-2026.xlsx (thư mục chung Bảo Nông - Dữ liệu chung)"
+  },
+  {
+   "month": 6,
+   "year": 2026,
+   "doanh_so": 143803000.0,
+   "tra_hang": null,
+   "loi_nhuan_tam_tinh": 38201965.0,
+   "sl_ban": 2403.0,
+   "nguon": "danh-muc-ton-kho-loi-nhuan-T1-T2-T3-T4-T5-T6-T7-T9-2026.csv / tong-hop-san-pham-loi-nhuan-2026.xlsx (thư mục chung Bảo Nông - Dữ liệu chung)"
+  },
+  {
+   "month": 7,
+   "year": 2026,
+   "doanh_so": 126732000.0,
+   "tra_hang": null,
+   "loi_nhuan_tam_tinh": 34252536.0,
+   "sl_ban": 2184.0,
+   "nguon": "danh-muc-ton-kho-loi-nhuan-T1-T2-T3-T4-T5-T6-T7-T9-2026.csv / tong-hop-san-pham-loi-nhuan-2026.xlsx (thư mục chung Bảo Nông - Dữ liệu chung)"
+  },
+  {
+   "month": 9,
+   "year": 2026,
+   "doanh_so": 98550000.0,
+   "tra_hang": null,
+   "loi_nhuan_tam_tinh": 28159816.0,
+   "sl_ban": 1521.0,
+   "nguon": "danh-muc-ton-kho-loi-nhuan-T1-T2-T3-T4-T5-T6-T7-T9-2026.csv / tong-hop-san-pham-loi-nhuan-2026.xlsx (thư mục chung Bảo Nông - Dữ liệu chung)"
+  }
+ ],
+ "thang_thieu_du_lieu": "Chưa có bảng lợi nhuận T8-T12/2025, T8/2026, T10-T11/2026; T9/2026 chưa đầy đủ (theo bao-cao-tai-khoan-2.md). Vì vậy hàng bán chạy cùng tháng năm trước (T12/2025) chưa có dữ liệu, không tự bịa.",
+ "ban_chay_theo_thang": {
+  "T1/2026": [
+   {
+    "ten": "THẨM THẤU NA 40ML",
+    "sl_ban": 216.0,
+    "doanh_thu": 6490000.0,
+    "loi_nhuan": 2170000.0,
+    "ton": 378.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "TIKSUN 100G",
+    "sl_ban": 180.0,
+    "doanh_thu": 4500000.0,
+    "loi_nhuan": 708000.0,
+    "ton": 58.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "RASGER 10G",
+    "sl_ban": 172.0,
+    "doanh_thu": 860000.0,
+    "loi_nhuan": 172000.0,
+    "ton": 50.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "TOXBAIT 1KG",
+    "sl_ban": 85.0,
+    "doanh_thu": 3570000.0,
+    "loi_nhuan": 219680.0,
+    "ton": 17.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "CATE RICE 15ML",
+    "sl_ban": 73.0,
+    "doanh_thu": 730000.0,
+    "loi_nhuan": 291500.0,
+    "ton": 36.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "PREFIT 100ML",
+    "sl_ban": 52.0,
+    "doanh_thu": 1404000.0,
+    "loi_nhuan": 130000.0,
+    "ton": 0.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "ALY ANDO 3G",
+    "sl_ban": 51.0,
+    "doanh_thu": 255000.0,
+    "loi_nhuan": 112200.0,
+    "ton": 379.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SEAWEED RONG BIỂN 10G",
+    "sl_ban": 50.0,
+    "doanh_thu": 400000.0,
+    "loi_nhuan": 40000.0,
+    "ton": 189.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SIÊU RA RỄ 40G",
+    "sl_ban": 45.0,
+    "doanh_thu": 900000.0,
+    "loi_nhuan": 550000.0,
+    "ton": 7.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "10-60-10 NÔNG Á 1KG",
+    "sl_ban": 43.0,
+    "doanh_thu": 6450000.0,
+    "loi_nhuan": 3096000.0,
+    "ton": 4.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "AFUDAN CMP 450ML",
+    "sl_ban": 35.0,
+    "doanh_thu": 6300000.0,
+    "loi_nhuan": 2275000.0,
+    "ton": 0.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "PHÂN HÓA MẦM HOA 500G",
+    "sl_ban": 30.0,
+    "doanh_thu": 3150000.0,
+    "loi_nhuan": 1350000.0,
+    "ton": 33.0,
+    "dv": "HỘP"
+   },
+   {
+    "ten": "PAROSA 20G",
+    "sl_ban": 28.0,
+    "doanh_thu": 420000.0,
+    "loi_nhuan": 131600.0,
+    "ton": 40.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SINASIN 200SL 100ML",
+    "sl_ban": 27.0,
+    "doanh_thu": 405000.0,
+    "loi_nhuan": 48600.0,
+    "ton": 14.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "FINICO 2G",
+    "sl_ban": 27.0,
+    "doanh_thu": 189000.0,
+    "loi_nhuan": 32400.0,
+    "ton": 81.0,
+    "dv": "GÓI"
+   }
+  ],
+  "T2/2026": [
+   {
+    "ten": "THẨM THẤU NA 40ML",
+    "sl_ban": 213.0,
+    "doanh_thu": 6323000.0,
+    "loi_nhuan": 2033000.0,
+    "ton": 378.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "ALY ANDO 3G",
+    "sl_ban": 209.0,
+    "doanh_thu": 1025000.0,
+    "loi_nhuan": 439800.0,
+    "ton": 379.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "TIKSUN 100G",
+    "sl_ban": 152.0,
+    "doanh_thu": 3770000.0,
+    "loi_nhuan": 570000.0,
+    "ton": 58.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "RASGER 10G",
+    "sl_ban": 101.0,
+    "doanh_thu": 504500.0,
+    "loi_nhuan": 100500.0,
+    "ton": 50.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "FINICO 2G",
+    "sl_ban": 68.0,
+    "doanh_thu": 473900.0,
+    "loi_nhuan": 79500.0,
+    "ton": 81.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SUNRICE 2G",
+    "sl_ban": 65.0,
+    "doanh_thu": 194400.0,
+    "loi_nhuan": 12400.0,
+    "ton": 81.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "VI LƯỢNG NANO ZINTA 25G",
+    "sl_ban": 64.0,
+    "doanh_thu": 1897500.0,
+    "loi_nhuan": 681500.0,
+    "ton": 44.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "AN/ AFUDAN 20SC 500ML",
+    "sl_ban": 60.0,
+    "doanh_thu": 12300000.0,
+    "loi_nhuan": 3600000.0,
+    "ton": 0.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "SEAWEED RONG BIỂN 10G",
+    "sl_ban": 55.0,
+    "doanh_thu": 439200.0,
+    "loi_nhuan": 43200.0,
+    "ton": 189.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "NOFACOL 100G",
+    "sl_ban": 48.0,
+    "doanh_thu": 1428000.0,
+    "loi_nhuan": 296000.0,
+    "ton": 19.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "PHÂN BÓN VI LƯỢNG SYNTA 1 10KG (SIÊU KÍCH ĐỌT)",
+    "sl_ban": 46.0,
+    "doanh_thu": 8664000.0,
+    "loi_nhuan": 1994000.0,
+    "ton": 9.0,
+    "dv": "BAO"
+   },
+   {
+    "ten": "CHESSIN 15GR",
+    "sl_ban": 42.0,
+    "doanh_thu": 832000.0,
+    "loi_nhuan": 391000.0,
+    "ton": 9.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "TOXBAIT 1KG",
+    "sl_ban": 39.0,
+    "doanh_thu": 1638000.0,
+    "loi_nhuan": 107323.0,
+    "ton": 17.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "KHONG RAY 100G",
+    "sl_ban": 36.0,
+    "doanh_thu": 1944250.0,
+    "loi_nhuan": 396250.0,
+    "ton": 48.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SIÊU RA RỄ 40G",
+    "sl_ban": 34.0,
+    "doanh_thu": 680000.0,
+    "loi_nhuan": 425000.0,
+    "ton": 7.0,
+    "dv": "GÓI"
+   }
+  ],
+  "T3/2026": [
+   {
+    "ten": "THẨM THẤU NA 40ML",
+    "sl_ban": 405.0,
+    "doanh_thu": 12153500.0,
+    "loi_nhuan": 4053500.0,
+    "ton": 378.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "TIKSUN 100G",
+    "sl_ban": 153.0,
+    "doanh_thu": 3822500.0,
+    "loi_nhuan": 605500.0,
+    "ton": 58.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "KHONG RAY 100G",
+    "sl_ban": 65.0,
+    "doanh_thu": 3555750.0,
+    "loi_nhuan": 760750.0,
+    "ton": 48.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SEAWEED RONG BIỂN 10G",
+    "sl_ban": 60.0,
+    "doanh_thu": 480000.0,
+    "loi_nhuan": 48000.0,
+    "ton": 189.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "CANXIBO SẦU RIÊNG 250ML",
+    "sl_ban": 58.0,
+    "doanh_thu": 3474000.0,
+    "loi_nhuan": 1734000.0,
+    "ton": 46.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "RASGER 10G",
+    "sl_ban": 57.0,
+    "doanh_thu": 283500.0,
+    "loi_nhuan": 55500.0,
+    "ton": 50.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "BÁO ĐEN 450ML",
+    "sl_ban": 56.0,
+    "doanh_thu": 12029250.0,
+    "loi_nhuan": 4224250.0,
+    "ton": 14.0,
+    "dv": "HỘP"
+   },
+   {
+    "ten": "BQ900 400ML",
+    "sl_ban": 48.0,
+    "doanh_thu": 10800000.0,
+    "loi_nhuan": 3024000.0,
+    "ton": 37.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "VI LƯỢNG NANO ZINTA 25G",
+    "sl_ban": 46.0,
+    "doanh_thu": 1380000.0,
+    "loi_nhuan": 506000.0,
+    "ton": 44.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "THIPRO FO-LI 240ML",
+    "sl_ban": 39.0,
+    "doanh_thu": 4290000.0,
+    "loi_nhuan": 1330000.0,
+    "ton": 34.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "AN/ AFUDAN 20SC 500ML",
+    "sl_ban": 39.0,
+    "doanh_thu": 7954000.0,
+    "loi_nhuan": 2299000.0,
+    "ton": 0.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "CHESSIN 15GR",
+    "sl_ban": 38.0,
+    "doanh_thu": 760000.0,
+    "loi_nhuan": 323000.0,
+    "ton": 9.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "ATONIK 10ML",
+    "sl_ban": 35.0,
+    "doanh_thu": 280000.0,
+    "loi_nhuan": 11756.0,
+    "ton": 91.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SIEUGON 85GR 1KG",
+    "sl_ban": 34.0,
+    "doanh_thu": 1977500.0,
+    "loi_nhuan": 229500.0,
+    "ton": 21.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "ECO COVA 40EC 220ML",
+    "sl_ban": 33.0,
+    "doanh_thu": 2475000.0,
+    "loi_nhuan": 660000.0,
+    "ton": 66.0,
+    "dv": "CHAI"
+   }
+  ],
+  "T4/2026": [
+   {
+    "ten": "THẨM THẤU NA 40ML",
+    "sl_ban": 176.0,
+    "doanh_thu": 5280000.0,
+    "loi_nhuan": 1760000.0,
+    "ton": 378.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "FM TOX 450ML",
+    "sl_ban": 63.0,
+    "doanh_thu": 2520000.0,
+    "loi_nhuan": 310000.0,
+    "ton": 9.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "ATONIK 10ML",
+    "sl_ban": 63.0,
+    "doanh_thu": 550000.0,
+    "loi_nhuan": 63817.0,
+    "ton": 91.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "NA GOLD 100ML",
+    "sl_ban": 54.0,
+    "doanh_thu": 5940000.0,
+    "loi_nhuan": 2385000.0,
+    "ton": 22.0,
+    "dv": "HỘP"
+   },
+   {
+    "ten": "VI LƯỢNG NANO ZINTA 25G",
+    "sl_ban": 54.0,
+    "doanh_thu": 1620000.0,
+    "loi_nhuan": 594000.0,
+    "ton": 44.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "CANXIBO SẦU RIÊNG 250ML",
+    "sl_ban": 54.0,
+    "doanh_thu": 3240000.0,
+    "loi_nhuan": 1560000.0,
+    "ton": 46.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "FINICO 2G",
+    "sl_ban": 53.0,
+    "doanh_thu": 407000.0,
+    "loi_nhuan": 99600.0,
+    "ton": 81.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "TIKSUN 100G",
+    "sl_ban": 48.0,
+    "doanh_thu": 1200000.0,
+    "loi_nhuan": 184000.0,
+    "ton": 58.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "ALY ANDO 3G",
+    "sl_ban": 45.0,
+    "doanh_thu": 225000.0,
+    "loi_nhuan": 99000.0,
+    "ton": 379.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SIEUGON 85GR 1KG",
+    "sl_ban": 43.0,
+    "doanh_thu": 2666000.0,
+    "loi_nhuan": 418223.0,
+    "ton": 21.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SEAWEED RONG BIỂN 10G",
+    "sl_ban": 36.0,
+    "doanh_thu": 288000.0,
+    "loi_nhuan": 28800.0,
+    "ton": 189.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "RA HOA XANH 500ML",
+    "sl_ban": 35.0,
+    "doanh_thu": 1763000.0,
+    "loi_nhuan": 63093.0,
+    "ton": 12.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "BÁO ĐEN 240ML",
+    "sl_ban": 34.0,
+    "doanh_thu": 3740000.0,
+    "loi_nhuan": 1155000.0,
+    "ton": 44.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "DRAMA 35ML",
+    "sl_ban": 32.0,
+    "doanh_thu": 800000.0,
+    "loi_nhuan": 288000.0,
+    "ton": 2.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "HUMIC KH-USA 1KG",
+    "sl_ban": 31.0,
+    "doanh_thu": 3720000.0,
+    "loi_nhuan": 1300000.0,
+    "ton": 14.0,
+    "dv": "GÓI"
+   }
+  ],
+  "T5/2026": [
+   {
+    "ten": "ALY ANDO 3G",
+    "sl_ban": 191.0,
+    "doanh_thu": 1043000.0,
+    "loi_nhuan": 508200.0,
+    "ton": 379.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "THẨM THẤU NA 40ML",
+    "sl_ban": 81.0,
+    "doanh_thu": 2430000.0,
+    "loi_nhuan": 800000.0,
+    "ton": 378.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "GLUX 200SL 900ML",
+    "sl_ban": 66.0,
+    "doanh_thu": 5280000.0,
+    "loi_nhuan": 1331930.0,
+    "ton": 0.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "FINICO 2G",
+    "sl_ban": 55.0,
+    "doanh_thu": 440000.0,
+    "loi_nhuan": 109640.0,
+    "ton": 81.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SIEUGON 85GR 1KG",
+    "sl_ban": 42.0,
+    "doanh_thu": 2604000.0,
+    "loi_nhuan": 371773.0,
+    "ton": 21.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SINASIN 200SL 100ML",
+    "sl_ban": 39.0,
+    "doanh_thu": 605000.0,
+    "loi_nhuan": 90200.0,
+    "ton": 14.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "GIỐNG BẮP NK7328 BT/GT 1KG",
+    "sl_ban": 30.0,
+    "doanh_thu": 5534000.0,
+    "loi_nhuan": 4270.0,
+    "ton": 10.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "DRAMA 200EC 240ML",
+    "sl_ban": 30.0,
+    "doanh_thu": 3000000.0,
+    "loi_nhuan": 783000.0,
+    "ton": 52.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "DRAMA 35ML",
+    "sl_ban": 30.0,
+    "doanh_thu": 750000.0,
+    "loi_nhuan": 270000.0,
+    "ton": 2.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "PHÂN BÓN HỮU CƠ RAIKAC A 1KG (TRICHODERMA NA)",
+    "sl_ban": 28.0,
+    "doanh_thu": 1680000.0,
+    "loi_nhuan": 728000.0,
+    "ton": 36.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "N3M 100G",
+    "sl_ban": 26.0,
+    "doanh_thu": 624000.0,
+    "loi_nhuan": 108522.0,
+    "ton": 31.0,
+    "dv": "HỘP"
+   },
+   {
+    "ten": "PHÂN HÓA MẦM HOA 500G",
+    "sl_ban": 25.0,
+    "doanh_thu": 2750000.0,
+    "loi_nhuan": 1186508.0,
+    "ton": 33.0,
+    "dv": "HỘP"
+   },
+   {
+    "ten": "KEO LIỀN DA MỸ TIẾN",
+    "sl_ban": 25.0,
+    "doanh_thu": 675000.0,
+    "loi_nhuan": 93936.0,
+    "ton": 54.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "SIÊU KALI 500G",
+    "sl_ban": 25.0,
+    "doanh_thu": 2500000.0,
+    "loi_nhuan": 1325000.0,
+    "ton": 27.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "VI LƯỢNG NANO ZINTA 25G",
+    "sl_ban": 21.0,
+    "doanh_thu": 630000.0,
+    "loi_nhuan": 121000.0,
+    "ton": 44.0,
+    "dv": "GÓI"
+   }
+  ],
+  "T6/2026": [
+   {
+    "ten": "ALY ANDO 3G",
+    "sl_ban": 213.0,
+    "doanh_thu": 1278000.0,
+    "loi_nhuan": 546055.0,
+    "ton": 379.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "THẨM THẤU NA 40ML",
+    "sl_ban": 197.0,
+    "doanh_thu": 5850000.0,
+    "loi_nhuan": 1880000.0,
+    "ton": 378.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "GLUX 200SL 900ML",
+    "sl_ban": 119.0,
+    "doanh_thu": 9520000.0,
+    "loi_nhuan": 2316206.0,
+    "ton": 0.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "RASGER 10G",
+    "sl_ban": 71.0,
+    "doanh_thu": 355000.0,
+    "loi_nhuan": 70000.0,
+    "ton": 50.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "FINICO 2G",
+    "sl_ban": 70.0,
+    "doanh_thu": 559000.0,
+    "loi_nhuan": 138542.0,
+    "ton": 81.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SINASIN 200SL 100ML",
+    "sl_ban": 64.0,
+    "doanh_thu": 1088000.0,
+    "loi_nhuan": 214241.0,
+    "ton": 14.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "SIEUGON 85GR 1KG",
+    "sl_ban": 57.0,
+    "doanh_thu": 3606000.0,
+    "loi_nhuan": 565926.0,
+    "ton": 21.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "VI LƯỢNG NANO ZINTA 25G",
+    "sl_ban": 51.0,
+    "doanh_thu": 1500000.0,
+    "loi_nhuan": 531000.0,
+    "ton": 44.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "PHÂN HÓA MẦM HOA 500G",
+    "sl_ban": 50.0,
+    "doanh_thu": 5500000.0,
+    "loi_nhuan": 2301139.0,
+    "ton": 33.0,
+    "dv": "HỘP"
+   },
+   {
+    "ten": "NEWMECTIN 9G",
+    "sl_ban": 45.0,
+    "doanh_thu": 900000.0,
+    "loi_nhuan": 202500.0,
+    "ton": 42.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "BOLIS 12G 1KG",
+    "sl_ban": 40.0,
+    "doanh_thu": 1680000.0,
+    "loi_nhuan": 106667.0,
+    "ton": 0.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "DRAMA 200EC 240ML",
+    "sl_ban": 39.0,
+    "doanh_thu": 3900000.0,
+    "loi_nhuan": 1053000.0,
+    "ton": 52.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "DRAMA 35ML",
+    "sl_ban": 38.0,
+    "doanh_thu": 875000.0,
+    "loi_nhuan": 267000.0,
+    "ton": 2.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "PREFIT 100ML",
+    "sl_ban": 35.0,
+    "doanh_thu": 945000.0,
+    "loi_nhuan": 85000.0,
+    "ton": 0.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "SEAWEED RONG BIỂN 10G",
+    "sl_ban": 33.0,
+    "doanh_thu": 264000.0,
+    "loi_nhuan": 25427.0,
+    "ton": 189.0,
+    "dv": "GÓI"
+   }
+  ],
+  "T7/2026": [
+   {
+    "ten": "ALY ANDO 3G",
+    "sl_ban": 313.0,
+    "doanh_thu": 1853000.0,
+    "loi_nhuan": 669860.0,
+    "ton": 379.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "THẨM THẤU NA 40ML",
+    "sl_ban": 174.0,
+    "doanh_thu": 5220000.0,
+    "loi_nhuan": 1730000.0,
+    "ton": 378.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "GLUX 200SL 900ML",
+    "sl_ban": 90.0,
+    "doanh_thu": 7200000.0,
+    "loi_nhuan": 1723342.0,
+    "ton": 0.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "FINICO 2G",
+    "sl_ban": 73.0,
+    "doanh_thu": 584000.0,
+    "loi_nhuan": 145523.0,
+    "ton": 81.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "RASGER 10G",
+    "sl_ban": 58.0,
+    "doanh_thu": 290000.0,
+    "loi_nhuan": 58000.0,
+    "ton": 50.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "VI LƯỢNG NANO ZINTA 25G",
+    "sl_ban": 57.0,
+    "doanh_thu": 1710000.0,
+    "loi_nhuan": 627000.0,
+    "ton": 44.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SIEUGON 85GR 1KG",
+    "sl_ban": 44.0,
+    "doanh_thu": 2982000.0,
+    "loi_nhuan": 553126.0,
+    "ton": 21.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "DRAMA 35ML",
+    "sl_ban": 43.0,
+    "doanh_thu": 1075000.0,
+    "loi_nhuan": 378000.0,
+    "ton": 2.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "VIBAM 1KG",
+    "sl_ban": 40.0,
+    "doanh_thu": 1280000.0,
+    "loi_nhuan": 114648.0,
+    "ton": 23.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "CATE RICE 15ML",
+    "sl_ban": 39.0,
+    "doanh_thu": 390000.0,
+    "loi_nhuan": 156000.0,
+    "ton": 36.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SINASIN 200SL 100ML",
+    "sl_ban": 39.0,
+    "doanh_thu": 663000.0,
+    "loi_nhuan": 123858.0,
+    "ton": 14.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "PHÂN BÓN HỮU CƠ RAIKAC A 1KG (TRICHODERMA NA)",
+    "sl_ban": 38.0,
+    "doanh_thu": 2280000.0,
+    "loi_nhuan": 1064000.0,
+    "ton": 36.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "NA GOLD 100ML",
+    "sl_ban": 33.0,
+    "doanh_thu": 3630000.0,
+    "loi_nhuan": 1485000.0,
+    "ton": 22.0,
+    "dv": "HỘP"
+   },
+   {
+    "ten": "THUỐC CHUỘT STORM",
+    "sl_ban": 32.0,
+    "doanh_thu": 736000.0,
+    "loi_nhuan": 81366.0,
+    "ton": 6.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "ODIN 35G",
+    "sl_ban": 32.0,
+    "doanh_thu": 1600000.0,
+    "loi_nhuan": 512000.0,
+    "ton": 13.0,
+    "dv": "GÓI"
+   }
+  ],
+  "T9/2026": [
+   {
+    "ten": "THẨM THẤU NA 40ML",
+    "sl_ban": 130.0,
+    "doanh_thu": 3900000.0,
+    "loi_nhuan": 1300000.0,
+    "ton": 378.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "FINICO 2G",
+    "sl_ban": 93.0,
+    "doanh_thu": 744000.0,
+    "loi_nhuan": 185392.0,
+    "ton": 81.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "ALY ANDO 3G",
+    "sl_ban": 83.0,
+    "doanh_thu": 498000.0,
+    "loi_nhuan": 184260.0,
+    "ton": 379.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "GLUX 200SL 900ML",
+    "sl_ban": 70.0,
+    "doanh_thu": 5600000.0,
+    "loi_nhuan": 1316158.0,
+    "ton": 0.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "HPC NƯỚC VÀNG 500ML",
+    "sl_ban": 46.0,
+    "doanh_thu": 2668000.0,
+    "loi_nhuan": 37297.0,
+    "ton": 4.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "VI LƯỢNG NANO ZINTA 25G",
+    "sl_ban": 41.0,
+    "doanh_thu": 1230000.0,
+    "loi_nhuan": 418000.0,
+    "ton": 44.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "DRAMA 200EC 240ML",
+    "sl_ban": 41.0,
+    "doanh_thu": 4366000.0,
+    "loi_nhuan": 1373000.0,
+    "ton": 52.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "SINASIN 200SL 100ML",
+    "sl_ban": 39.0,
+    "doanh_thu": 663000.0,
+    "loi_nhuan": 123901.0,
+    "ton": 14.0,
+    "dv": "CHAI"
+   },
+   {
+    "ten": "PHÂN BÓN HỮU CƠ RAIKAC A 1KG (TRICHODERMA NA)",
+    "sl_ban": 39.0,
+    "doanh_thu": 2340000.0,
+    "loi_nhuan": 1036000.0,
+    "ton": 36.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "TIKSUN 100G",
+    "sl_ban": 38.0,
+    "doanh_thu": 950000.0,
+    "loi_nhuan": 152000.0,
+    "ton": 58.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "RASGER 10G",
+    "sl_ban": 35.0,
+    "doanh_thu": 175000.0,
+    "loi_nhuan": 35000.0,
+    "ton": 50.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "VIBAM 1KG",
+    "sl_ban": 33.0,
+    "doanh_thu": 1056000.0,
+    "loi_nhuan": 86706.0,
+    "ton": 23.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "CATE RICE 15ML",
+    "sl_ban": 32.0,
+    "doanh_thu": 320000.0,
+    "loi_nhuan": 128000.0,
+    "ton": 36.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "SIEUGON 85GR 1KG",
+    "sl_ban": 27.0,
+    "doanh_thu": 1836000.0,
+    "loi_nhuan": 329639.0,
+    "ton": 21.0,
+    "dv": "GÓI"
+   },
+   {
+    "ten": "TRICHO ASANZO 1KG",
+    "sl_ban": 25.0,
+    "doanh_thu": 1500000.0,
+    "loi_nhuan": 500000.0,
+    "ton": 15.0,
+    "dv": "GÓI"
+   }
+  ]
+ },
+ "ngay": [
+  {
+   "ngay": "14/12/2026",
+   "doanh_so": 5771000,
+   "tra_hang": 0,
+   "so_don": 15,
+   "ghi_chu": "7 đơn khách có tên có chi tiết dưới đây; 8 đơn KHÁCH LẺ BẢO NÔNG tổng 1.544.000đ chưa có chi tiết từng đơn trong dữ liệu hiện có. Lợi nhuận từng món tạm tính theo lợi nhuận bình quân/món trong file lợi nhuận cũ, món không khớp để trống.",
+   "don": [
+    {
+     "gio": "16:45",
+     "khach": "ANH THÀNH 895",
+     "tong": 420000,
+     "mon": "MKP NA 1KG ×2, RAIKAC 500ML ×2"
+    },
+    {
+     "gio": "16:02",
+     "khach": "CHÚ TỴ 532",
+     "tong": 210000,
+     "mon": "PHÂN HÓA MẦM HOA ×1, MKP NA ×1"
+    },
+    {
+     "gio": "15:53",
+     "khach": "CHÚ HOÀ 551",
+     "tong": 140000,
+     "mon": "BÁO ĐEN ×1, BÁM DÍNH NA ×1"
+    },
+    {
+     "gio": "14:04",
+     "khach": "ANH THẮNG 999",
+     "tong": 561000,
+     "mon": "MOVENTO ×4, ETOVAM ×1, BÁM DÍNH ×1"
+    },
+    {
+     "gio": "13:46",
+     "khach": "CHỊ THANH 426",
+     "tong": 1690000,
+     "mon": "RIDOMIL, HEROFOS, NANO ZINTA ×2, NANO KẼM MAGIE ×4, DIỆP ĐIỀN ×2, FORCIN KOTA ×2"
+    },
+    {
+     "gio": "12:42",
+     "khach": "ANH THÀNH 349",
+     "tong": 1101000,
+     "mon": "ANVIL, MANCOZEB ×3, SYNTA 1 ×3, HAPPYAND"
+    },
+    {
+     "gio": "10:22",
+     "khach": "CHÚ THOẢ 074",
+     "tong": 105000,
+     "mon": "SYNTA 1 ×1, NANO ZINTA 25G ×1"
+    }
+   ]
+  }
+ ],
+ "ton_kho": [
+  {
+   "ten": "JAVELIN 0.4SL 200ML",
+   "ma": "JAVELIN 0.4SL 200ML",
+   "ton": 20.0,
+   "dv": "CHAI",
+   "gia_ban": 160000.0,
+   "nhom": "PBL",
+   "hsd": "17/06/2028"
+  },
+  {
+   "ten": "10-60-10 ASANZO 1KG",
+   "ma": "10-60-10 ASANZO 1KG",
+   "ton": 30.0,
+   "dv": "GÓI",
+   "gia_ban": 150000.0,
+   "nhom": "PBL",
+   "hsd": "26/09/2029"
+  },
+  {
+   "ten": "PHÂN BÓN VI LƯỢNG SYNTA 1 250G ( NANO KẼM)",
+   "ma": "NANO KEM 250G",
+   "ton": 10.0,
+   "dv": "GÓI",
+   "gia_ban": 70000.0,
+   "nhom": "PBL",
+   "hsd": "10/08/2029"
+  },
+  {
+   "ten": "PHÂN BÓN LÁ TRUNG- VI LƯỢNG CÓ CHẤT ĐIỀU HÒA SINH TRƯỞNG NÔNG Á HAPPYEND 20KG ( LƯU HUỲNH MAGIE KẼM BO AUXIN)",
+   "ma": "LUU HUYNH MAGIE KEM 20KG",
+   "ton": 3.0,
+   "dv": "XÔ",
+   "gia_ban": 1750000.0,
+   "nhom": "PBL",
+   "hsd": "28/08/2028"
+  },
+  {
+   "ten": "ĐẠO ÔN NAKA 50G",
+   "ma": "DAO ON NAKA 50G",
+   "ton": 34.0,
+   "dv": "GÓI",
+   "gia_ban": 22000.0,
+   "nhom": "THBENH",
+   "hsd": "18/01/2028"
+  },
+  {
+   "ten": "SOMETHRIN- VUA CHÍCH HÚT 1/2",
+   "ma": "SOMETHRIN 450ML CHAI NHOM",
+   "ton": 11.0,
+   "dv": "CHAI",
+   "gia_ban": 145000.0,
+   "nhom": "THSAU",
+   "hsd": "21/12/2027"
+  },
+  {
+   "ten": "UNI TEGULA 24.7SC 200ML",
+   "ma": "UNI TEGULA 24.7SC 200ML",
+   "ton": 36.0,
+   "dv": "CHAI",
+   "gia_ban": 125000.0,
+   "nhom": "THSAU",
+   "hsd": "05/11/2028"
+  },
+  {
+   "ten": "THIÊN LÔI DIỆT CỎ 900ML",
+   "ma": "THIEN LOI DIET CO 900ML",
+   "ton": 1.0,
+   "dv": "CHAI",
+   "gia_ban": 90000.0,
+   "nhom": "THCO",
+   "hsd": "07/04/2028"
+  },
+  {
+   "ten": "PHÂN BÓN VI LƯỢNG SYNTA 2 10KG (BO BA SỐ)",
+   "ma": "NPK 16-16-16 10KG",
+   "ton": 13.0,
+   "dv": "BAO",
+   "gia_ban": 280000.0,
+   "nhom": "PBL",
+   "hsd": "04/04/2029"
+  },
+  {
+   "ten": "TRICHO ASANZO 1KG",
+   "ma": "TRICHO ASANZO 1KG",
+   "ton": 15.0,
+   "dv": "GÓI",
+   "gia_ban": 60000.0,
+   "nhom": "PBL",
+   "hsd": "28/05/2028"
+  },
+  {
+   "ten": "RAIKAC C- VÀO CƠM 20L",
+   "ma": "VAO COM 20L",
+   "ton": 1.0,
+   "dv": "CAN",
+   "gia_ban": 1850000.0,
+   "nhom": "PBL",
+   "hsd": "28/05/2029"
+  },
+  {
+   "ten": "RAIKAC C- VÀO CƠM 5L",
+   "ma": "VAO COM 5L",
+   "ton": 3.0,
+   "dv": "CAN",
+   "gia_ban": 550000.0,
+   "nhom": "PBL",
+   "hsd": "28/05/2029"
+  },
+  {
+   "ten": "MOOUSA 60WG 100G",
+   "ma": "MOOUSA 60WG 100G",
+   "ton": 6.0,
+   "dv": "GÓI",
+   "gia_ban": 65000.0,
+   "nhom": "THSAU",
+   "hsd": "27/12/2027"
+  },
+  {
+   "ten": "DIMETHOR 500SC 240ML",
+   "ma": "DIMETHOR 500SC 240ML",
+   "ton": 34.0,
+   "dv": "CHAI",
+   "gia_ban": 110000.0,
+   "nhom": "THBENH",
+   "hsd": "24/06/2028"
+  },
+  {
+   "ten": "JIA ANCO 400ML",
+   "ma": "JIA ANCO 400ML",
+   "ton": 14.0,
+   "dv": "CHAI",
+   "gia_ban": 55000.0,
+   "nhom": "THCO",
+   "hsd": "18/04/2028"
+  },
+  {
+   "ten": "KHUẨN NƯỚC 150SL 200ML",
+   "ma": "KHUAN NUOC 150SL 200ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 155000.0,
+   "nhom": "THBENH",
+   "hsd": ""
+  },
+  {
+   "ten": "NAFERON 18SC 240ML",
+   "ma": "NAFERON 18SC 240ML",
+   "ton": 11.0,
+   "dv": "CHAI",
+   "gia_ban": 165000.0,
+   "nhom": "THSAU",
+   "hsd": "26/09/2027"
+  },
+  {
+   "ten": "PT/ 20-20-20 250G",
+   "ma": "PT/ 20-20-20 250G",
+   "ton": 38.0,
+   "dv": "GÓI",
+   "gia_ban": 60000.0,
+   "nhom": "PBL",
+   "hsd": "07/04/2029"
+  },
+  {
+   "ten": "JIASUPER 300EC 100ML",
+   "ma": "JIASUPER 300EC 100ML",
+   "ton": 17.0,
+   "dv": "CHAI",
+   "gia_ban": 85000.0,
+   "nhom": "THBENH",
+   "hsd": "07/04/2028"
+  },
+  {
+   "ten": "PHÂN BÓN VI LƯỢNG SYNTA 1 ( KẼM MAGIE) 10KG",
+   "ma": "KEM MAGIE 10KG",
+   "ton": 5.0,
+   "dv": "BAO",
+   "gia_ban": 350000.0,
+   "nhom": "PBL",
+   "hsd": "28/08/2029"
+  },
+  {
+   "ten": "PHÂN BÓN VI LƯỢNG SYNTA 7 (K-HUSA ZN 12-12-18 20L)",
+   "ma": "K-HUSA ZN 12-12-18 20L",
+   "ton": 2.0,
+   "dv": "CAN",
+   "gia_ban": 2350000.0,
+   "nhom": "PBL",
+   "hsd": "31/01/2029"
+  },
+  {
+   "ten": "PHÂN BÓN VI LƯỢNG SYNTA 7 (K-HUSA ZN 12-12-18 5L)",
+   "ma": "K-HUSA ZN 12-12-18 5L",
+   "ton": 4.0,
+   "dv": "CAN",
+   "gia_ban": 650000.0,
+   "nhom": "PBL",
+   "hsd": "12/04/2029"
+  },
+  {
+   "ten": "RỒNG LỬA NNX 200G",
+   "ma": "RONG LUA NNX 200G",
+   "ton": 21.0,
+   "dv": "GÓI",
+   "gia_ban": 125000.0,
+   "nhom": "THBENH",
+   "hsd": "03/10/2028"
+  },
+  {
+   "ten": "PHÂN BÓN HỮU CƠ 20 ( HỮU CƠ RONG BIỂN) 100G",
+   "ma": "HUU CO RONG BIEN 100G",
+   "ton": 24.0,
+   "dv": "GÓI",
+   "gia_ban": 105000.0,
+   "nhom": "PBL",
+   "hsd": "24/04/2029"
+  },
+  {
+   "ten": "TUKTUK 20SC 450ML",
+   "ma": "TUKTUK 20SC 450ML",
+   "ton": 26.0,
+   "dv": "CHAI",
+   "gia_ban": 205000.0,
+   "nhom": "THSAU",
+   "hsd": "19/05/2028"
+  },
+  {
+   "ten": "PHÂN BÓN VI LƯỢNG SYNTA 7 (K-HUSA ZIN 3-4-12 20L)",
+   "ma": "K-HUSA ZIN 3-4-12 20L",
+   "ton": 2.0,
+   "dv": "CAN",
+   "gia_ban": 2200000.0,
+   "nhom": "PBL",
+   "hsd": "08/04/2029"
+  },
+  {
+   "ten": "PHÂN BÓN VI LƯỢNG SYNTA 7 (K-HUSA ZIN 3-4-12 5L)",
+   "ma": "K-HUSA ZIN 3-4-12 5L",
+   "ton": 1.0,
+   "dv": "CAN",
+   "gia_ban": 560000.0,
+   "nhom": "PBL",
+   "hsd": "21/04/2029"
+  },
+  {
+   "ten": "CANXI MAGIE HỮU CƠ 20L",
+   "ma": "CANXI MAGIE HUU CO 20L",
+   "ton": 2.0,
+   "dv": "CAN",
+   "gia_ban": 2250000.0,
+   "nhom": "PBL",
+   "hsd": "24/03/2029"
+  },
+  {
+   "ten": "GA3 GREENSTAR 5G",
+   "ma": "GA3 GREENSTAR 5G",
+   "ton": 10.0,
+   "dv": "VIÊN",
+   "gia_ban": 30000.0,
+   "nhom": "PBL",
+   "hsd": "10/11/2027"
+  },
+  {
+   "ten": "FORZATE 450ML",
+   "ma": "FORZATE 450ML",
+   "ton": 12.0,
+   "dv": "CHAI",
+   "gia_ban": 180000.0,
+   "nhom": "THSAU",
+   "hsd": "03/06/2028"
+  },
+  {
+   "ten": "BÁO ĐEN 240ML",
+   "ma": "BAO DEN 240ML",
+   "ton": 44.0,
+   "dv": "CHAI",
+   "gia_ban": 110000.0,
+   "nhom": "THSAU",
+   "hsd": "21/05/2027"
+  },
+  {
+   "ten": "ECO COVA 40EC 220ML",
+   "ma": "ECO COVA 40EC 220ML",
+   "ton": 66.0,
+   "dv": "CHAI",
+   "gia_ban": 75000.0,
+   "nhom": "THSAU",
+   "hsd": "16/08/2027"
+  },
+  {
+   "ten": "COFUDAN 450ML",
+   "ma": "COFUDAN 450ML",
+   "ton": 36.0,
+   "dv": "CHAI",
+   "gia_ban": 205000.0,
+   "nhom": "THSAU",
+   "hsd": "19/09/2027"
+  },
+  {
+   "ten": "PHÂN BÓN VI LƯỢNG SYNTA 1 10KG (SIÊU KÍCH ĐỌT)",
+   "ma": "SIEU KICH DOT 10KG",
+   "ton": 9.0,
+   "dv": "BAO",
+   "gia_ban": 190000.0,
+   "nhom": "PBL",
+   "hsd": "15/08/2029"
+  },
+  {
+   "ten": "BOXING 405EC 480ML",
+   "ma": "BOXING 405EC 480ML",
+   "ton": 3.0,
+   "dv": "CHAI",
+   "gia_ban": 195000.0,
+   "nhom": "THSAU",
+   "hsd": ""
+  },
+  {
+   "ten": "CATE RICE 15ML",
+   "ma": "CATE RICE 15ML",
+   "ton": 36.0,
+   "dv": "GÓI",
+   "gia_ban": 10000.0,
+   "nhom": "THSAU",
+   "hsd": "10/05/2028"
+  },
+  {
+   "ten": "TERMOSANT GÓI",
+   "ma": "TERMOSANT GOI",
+   "ton": 26.0,
+   "dv": "GÓI",
+   "gia_ban": 10000.0,
+   "nhom": "THSAU",
+   "hsd": "17/09/2027"
+  },
+  {
+   "ten": "VIETDAN 3.6GR 1KG",
+   "ma": "VIETDAN 3.6GR 1KG",
+   "ton": 26.0,
+   "dv": "GÓI",
+   "gia_ban": 43000.0,
+   "nhom": "THSAU",
+   "hsd": "25/04/2028"
+  },
+  {
+   "ten": "VIZUBON",
+   "ma": "VIZUBON",
+   "ton": 19.0,
+   "dv": "HỘP",
+   "gia_ban": 27000.0,
+   "nhom": "THSAU",
+   "hsd": "06/09/2027"
+  },
+  {
+   "ten": "RASGER 10G",
+   "ma": "RASGER 10G",
+   "ton": 50.0,
+   "dv": "GÓI",
+   "gia_ban": 5000.0,
+   "nhom": "THSAU",
+   "hsd": "02/01/2028"
+  },
+  {
+   "ten": "DOLAGAN 240ML",
+   "ma": "DOLAGAN 240ML",
+   "ton": 29.0,
+   "dv": "CHAI",
+   "gia_ban": 120000.0,
+   "nhom": "THSAU",
+   "hsd": "16/07/2028"
+  },
+  {
+   "ten": "FISAU 240ML",
+   "ma": "FISAU 240ML",
+   "ton": 16.0,
+   "dv": "CHAI",
+   "gia_ban": 135000.0,
+   "nhom": "THSAU",
+   "hsd": "16/08/2027"
+  },
+  {
+   "ten": "FM TOX 450ML",
+   "ma": "FM TOX 450ML",
+   "ton": 9.0,
+   "dv": "CHAI",
+   "gia_ban": 40000.0,
+   "nhom": "THSAU",
+   "hsd": "23/07/2028"
+  },
+  {
+   "ten": "MOVENTO 100ML",
+   "ma": "MOVENTO 100ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 88000.0,
+   "nhom": "THSAU",
+   "hsd": ""
+  },
+  {
+   "ten": "NEWMECTIN 9G",
+   "ma": "NEWMECTIN 9G",
+   "ton": 42.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "THSAU",
+   "hsd": "18/12/2027"
+  },
+  {
+   "ten": "KALI TRẮNG 1KG",
+   "ma": "KALI TRANG 1KG",
+   "ton": 5.0,
+   "dv": "GÓI",
+   "gia_ban": 85000.0,
+   "nhom": "PBL",
+   "hsd": "10/07/2028"
+  },
+  {
+   "ten": "KALI TRẮNG 40G",
+   "ma": "KALI TRANG 40G",
+   "ton": 8.0,
+   "dv": "GÓI",
+   "gia_ban": 15000.0,
+   "nhom": "PBL",
+   "hsd": "15/08/2027"
+  },
+  {
+   "ten": "KẼM ĐEN 25KG",
+   "ma": "KEM DEN 25KG",
+   "ton": 5.0,
+   "dv": "BAO",
+   "gia_ban": 550000.0,
+   "nhom": "PBL",
+   "hsd": "22/10/2028"
+  },
+  {
+   "ten": "CANXI NITRAT 25KG",
+   "ma": "CANXI NITRAT 25KG",
+   "ton": 5.0,
+   "dv": "BAO",
+   "gia_ban": 450000.0,
+   "nhom": "PBL",
+   "hsd": "31/10/2028"
+  },
+  {
+   "ten": "CHITOSAN 500ML",
+   "ma": "CHITOSAN 500ML",
+   "ton": 5.0,
+   "dv": "CHAI",
+   "gia_ban": 140000.0,
+   "nhom": "PBL",
+   "hsd": "31/01/2027"
+  },
+  {
+   "ten": "ĐẠM CÁ 5L",
+   "ma": "DAM CA 5L",
+   "ton": 6.0,
+   "dv": "CAN",
+   "gia_ban": 320000.0,
+   "nhom": "PBL",
+   "hsd": "30/08/2029"
+  },
+  {
+   "ten": "ĐỒNG SUNFAT 1KG",
+   "ma": "DONG SUNFAT 1KG",
+   "ton": 22.0,
+   "dv": "GÓI",
+   "gia_ban": 35000.0,
+   "nhom": "PBL",
+   "hsd": "12/07/2027"
+  },
+  {
+   "ten": "MIRACLE 15-30-15 500G",
+   "ma": "MIRACLE 15-30-15 500G",
+   "ton": 3.0,
+   "dv": "GÓI",
+   "gia_ban": 120000.0,
+   "nhom": "PBL",
+   "hsd": "18/08/2028"
+  },
+  {
+   "ten": "10-60-10 NÔNG Á 1KG",
+   "ma": "10-60-10 NONG A 1KG",
+   "ton": 4.0,
+   "dv": "GÓI",
+   "gia_ban": 150000.0,
+   "nhom": "PBL",
+   "hsd": "28/04/2029"
+  },
+  {
+   "ten": "AC GABACYTO 5G",
+   "ma": "AC GABACYTO 5G",
+   "ton": 24.0,
+   "dv": "GÓI",
+   "gia_ban": 10000.0,
+   "nhom": "PBL",
+   "hsd": "10/01/2027"
+  },
+  {
+   "ten": "AMINO ACID 5L",
+   "ma": "AMINO ACID 5L",
+   "ton": 3.0,
+   "dv": "CAN",
+   "gia_ban": 650000.0,
+   "nhom": "PBL",
+   "hsd": "18/08/2029"
+  },
+  {
+   "ten": "ATONIK 10ML",
+   "ma": "ATONIK 10ML",
+   "ton": 91.0,
+   "dv": "GÓI",
+   "gia_ban": 8000.0,
+   "nhom": "PBL",
+   "hsd": "10/02/2028"
+  },
+  {
+   "ten": "CANXIBO 500ML",
+   "ma": "CANXIBO 500ML",
+   "ton": 24.0,
+   "dv": "CHAI",
+   "gia_ban": 95000.0,
+   "nhom": "PBL",
+   "hsd": "22/06/2029"
+  },
+  {
+   "ten": "MIZIN 100G",
+   "ma": "MIZIN 100G",
+   "ton": 7.0,
+   "dv": "GÓI",
+   "gia_ban": 25000.0,
+   "nhom": "THCO",
+   "hsd": "16/06/2028"
+  },
+  {
+   "ten": "SOFIT 100ML",
+   "ma": "SOFIT 100ML",
+   "ton": 19.0,
+   "dv": "CHAI",
+   "gia_ban": 33000.0,
+   "nhom": "THCO",
+   "hsd": "03/12/2027"
+  },
+  {
+   "ten": "SUNRICE 2G",
+   "ma": "SUNRICE 2G",
+   "ton": 81.0,
+   "dv": "GÓI",
+   "gia_ban": 2500.0,
+   "nhom": "THCO",
+   "hsd": "28/02/2027"
+  },
+  {
+   "ten": "ANKILL",
+   "ma": "ANKILL",
+   "ton": 14.0,
+   "dv": "GÓI",
+   "gia_ban": 33000.0,
+   "nhom": "THCO",
+   "hsd": "11/08/2027"
+  },
+  {
+   "ten": "KHAI HOANG 900ML",
+   "ma": "KHAI HOANG 900ML",
+   "ton": 29.0,
+   "dv": "CHAI",
+   "gia_ban": 140000.0,
+   "nhom": "THCO",
+   "hsd": "01/08/2027"
+  },
+  {
+   "ten": "PHÂN HÓA MẦM HOA 500G",
+   "ma": "PHAN HOA MAM HOA 500G",
+   "ton": 33.0,
+   "dv": "HỘP",
+   "gia_ban": 105000.0,
+   "nhom": "PBL",
+   "hsd": "26/04/2029"
+  },
+  {
+   "ten": "RAIKAC ZN 500G",
+   "ma": "RAIKAC ZN 500G",
+   "ton": 27.0,
+   "dv": "GÓI",
+   "gia_ban": 95000.0,
+   "nhom": "PBL",
+   "hsd": "20/11/2027"
+  },
+  {
+   "ten": "RONG BIỂN 100ML",
+   "ma": "RONG BIEN 100ML",
+   "ton": 5.0,
+   "dv": "CHAI",
+   "gia_ban": 60000.0,
+   "nhom": "PBL",
+   "hsd": "05/01/2028"
+  },
+  {
+   "ten": "SEAWEED RONG BIỂN 10G",
+   "ma": "SEAWEED RONG BIEN 10G",
+   "ton": 189.0,
+   "dv": "GÓI",
+   "gia_ban": 10000.0,
+   "nhom": "PBL",
+   "hsd": "21/09/2027"
+  },
+  {
+   "ten": "NA GOLD 100ML",
+   "ma": "NA GOLD 100ML",
+   "ton": 22.0,
+   "dv": "HỘP",
+   "gia_ban": 110000.0,
+   "nhom": "PBL",
+   "hsd": "10/08/2028"
+  },
+  {
+   "ten": "NANO ZINTA 500ML",
+   "ma": "NANO ZINTA 500ML",
+   "ton": 16.0,
+   "dv": "CHAI",
+   "gia_ban": 120000.0,
+   "nhom": "PBL",
+   "hsd": "16/08/2029"
+  },
+  {
+   "ten": "NPK 30-10-10 250G",
+   "ma": "NPK 30-10-10 250G",
+   "ton": 33.0,
+   "dv": "GÓI",
+   "gia_ban": 60000.0,
+   "nhom": "PBL",
+   "hsd": "14/08/2029"
+  },
+  {
+   "ten": "KH USA 250ML",
+   "ma": "KH USA 250ML",
+   "ton": 16.0,
+   "dv": "CHAI",
+   "gia_ban": 120000.0,
+   "nhom": "PBL",
+   "hsd": "05/07/2028"
+  },
+  {
+   "ten": "LÂN 86 NA 1KG",
+   "ma": "LAN 86 NA 1KG",
+   "ton": 10.0,
+   "dv": "GÓI",
+   "gia_ban": 120000.0,
+   "nhom": "PBL",
+   "hsd": "19/01/2029"
+  },
+  {
+   "ten": "LÂN ĐỎ 500ML",
+   "ma": "LAN DO 500ML",
+   "ton": 14.0,
+   "dv": "CHAI",
+   "gia_ban": 80000.0,
+   "nhom": "PBL",
+   "hsd": "27/10/2029"
+  },
+  {
+   "ten": "LÂN ĐỎ 5L",
+   "ma": "LAN DO 5L",
+   "ton": 3.0,
+   "dv": "CAN",
+   "gia_ban": 650000.0,
+   "nhom": "PBL",
+   "hsd": "10/06/2029"
+  },
+  {
+   "ten": "MIRACLE 20-20-20 500G",
+   "ma": "MIRACLE 20-20-20 500G",
+   "ton": 5.0,
+   "dv": "GÓI",
+   "gia_ban": 120000.0,
+   "nhom": "PBL",
+   "hsd": "15/05/2028"
+  },
+  {
+   "ten": "MIRACLE 10G",
+   "ma": "MIRACLE 10G",
+   "ton": 111.0,
+   "dv": "GÓI",
+   "gia_ban": 7000.0,
+   "nhom": "PBL",
+   "hsd": "16/05/2028"
+  },
+  {
+   "ten": "MKP NA 1KG",
+   "ma": "MKP NA 1KG",
+   "ton": 11.0,
+   "dv": "GÓI",
+   "gia_ban": 80000.0,
+   "nhom": "PBL",
+   "hsd": "28/03/2029"
+  },
+  {
+   "ten": "FETRILONCOMBI 25G",
+   "ma": "FETRILONCOMBI 25G",
+   "ton": 2.0,
+   "dv": "GÓI",
+   "gia_ban": 27000.0,
+   "nhom": "PBL",
+   "hsd": "14/09/2028"
+  },
+  {
+   "ten": "HUMATE GOLD 18L",
+   "ma": "HUMATE GOLD 18L",
+   "ton": 10.0,
+   "dv": "CAN",
+   "gia_ban": 1650000.0,
+   "nhom": "PBL",
+   "hsd": "23/02/2029"
+  },
+  {
+   "ten": "HUMIC KH-USA 1KG",
+   "ma": "HUMIC KH-USA 1KG",
+   "ton": 14.0,
+   "dv": "GÓI",
+   "gia_ban": 120000.0,
+   "nhom": "PBL",
+   "hsd": "26/09/2029"
+  },
+  {
+   "ten": "ANTRACOL 1KG",
+   "ma": "ANTRACOL 1KG",
+   "ton": 1.0,
+   "dv": "GÓI",
+   "gia_ban": 279000.0,
+   "nhom": "THBENH",
+   "hsd": "08/04/2027"
+  },
+  {
+   "ten": "ANVIL L",
+   "ma": "ANVIL L",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 247000.0,
+   "nhom": "THBENH",
+   "hsd": ""
+  },
+  {
+   "ten": "BOMBAY 1/2",
+   "ma": "BOMBAY 1/2",
+   "ton": 29.0,
+   "dv": "CHAI",
+   "gia_ban": 130000.0,
+   "nhom": "THBENH",
+   "hsd": "26/08/2027"
+  },
+  {
+   "ten": "BOMBAY L",
+   "ma": "BOMBAY L",
+   "ton": 4.0,
+   "dv": "CHAI",
+   "gia_ban": 250000.0,
+   "nhom": "THBENH",
+   "hsd": "23/07/2027"
+  },
+  {
+   "ten": "COC 85 NGA 1KG",
+   "ma": "COC 85 NGA 1KG",
+   "ton": 14.0,
+   "dv": "GÓI",
+   "gia_ban": 300000.0,
+   "nhom": "THBENH",
+   "hsd": "20/02/2027"
+  },
+  {
+   "ten": "DOBINS 20G",
+   "ma": "DOBINS 20G",
+   "ton": 28.0,
+   "dv": "GÓI",
+   "gia_ban": 18000.0,
+   "nhom": "THBENH",
+   "hsd": "23/02/2028"
+  },
+  {
+   "ten": "VI LƯỢNG NANO ZINTA 25G",
+   "ma": "VI LUONG NANO ZINTA 25G",
+   "ton": 44.0,
+   "dv": "GÓI",
+   "gia_ban": 30000.0,
+   "nhom": "PBL",
+   "hsd": "05/06/2029"
+  },
+  {
+   "ten": "ZIN ĐỒNG ĐỎ 1/2",
+   "ma": "ZIN DONG DO 1/2",
+   "ton": 70.0,
+   "dv": "CHAI",
+   "gia_ban": 140000.0,
+   "nhom": "PBL",
+   "hsd": "10/06/2029"
+  },
+  {
+   "ten": "AGRIFOS SẦU RIÊNG L",
+   "ma": "AGRIFOS SAU RIENG L",
+   "ton": 16.0,
+   "dv": "CHAI",
+   "gia_ban": 245000.0,
+   "nhom": "THBENH",
+   "hsd": "02/06/2028"
+  },
+  {
+   "ten": "ALIETTE 100G",
+   "ma": "ALIETTE 100G",
+   "ton": 33.0,
+   "dv": "GÓI",
+   "gia_ban": 44000.0,
+   "nhom": "THBENH",
+   "hsd": "15/01/2028"
+  },
+  {
+   "ten": "ANTRACOL 100G",
+   "ma": "ANTRACOL 100G",
+   "ton": 3.0,
+   "dv": "GÓI",
+   "gia_ban": 29000.0,
+   "nhom": "THBENH",
+   "hsd": "20/06/2026"
+  },
+  {
+   "ten": "SUPER HUMIC NA 1KG",
+   "ma": "SUPER HUMIC NA 1KG",
+   "ton": 23.0,
+   "dv": "GÓI",
+   "gia_ban": 80000.0,
+   "nhom": "PBL",
+   "hsd": ""
+  },
+  {
+   "ten": "RIDOMIL 1KG",
+   "ma": "RIDOMIL 1KG",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 440000.0,
+   "nhom": "THBENH",
+   "hsd": ""
+  },
+  {
+   "ten": "BÌNH NA 8AH",
+   "ma": "BINH NA 8AH",
+   "ton": 1.0,
+   "dv": "CÁI",
+   "gia_ban": 1200000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "BÌNH NA 2 BƠM",
+   "ma": "BINH NA 2 BOM",
+   "ton": 1.0,
+   "dv": "CÁI",
+   "gia_ban": 1300000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "TILT SUPER 100ML",
+   "ma": "TILT SUPER 100ML",
+   "ton": 13.0,
+   "dv": "CHAI",
+   "gia_ban": 85000.0,
+   "nhom": "THBENH",
+   "hsd": "13/03/2028"
+  },
+  {
+   "ten": "TILT SUPER 10ML",
+   "ma": "TILT SUPER 10ML",
+   "ton": 37.0,
+   "dv": "HỦ",
+   "gia_ban": 10000.0,
+   "nhom": "THBENH",
+   "hsd": "31/01/2028"
+  },
+  {
+   "ten": "VALI NAVI 1/2",
+   "ma": "VALI NAVI 1/2",
+   "ton": 17.0,
+   "dv": "CHAI",
+   "gia_ban": 55000.0,
+   "nhom": "THBENH",
+   "hsd": "02/07/2028"
+  },
+  {
+   "ten": "BÁM DÍNH NA 1/2",
+   "ma": "BAM DINH NA 1/2",
+   "ton": 19.0,
+   "dv": "CHAI",
+   "gia_ban": 30000.0,
+   "nhom": "CHBD",
+   "hsd": "05/10/2027"
+  },
+  {
+   "ten": "GALIREX 25G",
+   "ma": "GALIREX 25G",
+   "ton": 17.0,
+   "dv": "GÓI",
+   "gia_ban": 18000.0,
+   "nhom": "THBENH",
+   "hsd": "27/01/2028"
+  },
+  {
+   "ten": "HEROFOS L",
+   "ma": "HEROFOS L",
+   "ton": 5.0,
+   "dv": "CHAI",
+   "gia_ban": 250000.0,
+   "nhom": "THBENH",
+   "hsd": "24/06/2027"
+  },
+  {
+   "ten": "HOANGANH BUL 450G",
+   "ma": "HOANGANH BUL 450G",
+   "ton": 26.0,
+   "dv": "GÓI",
+   "gia_ban": 175000.0,
+   "nhom": "THBENH",
+   "hsd": "31/10/2028"
+  },
+  {
+   "ten": "PAROSA 20G",
+   "ma": "PAROSA 20G",
+   "ton": 40.0,
+   "dv": "GÓI",
+   "gia_ban": 15000.0,
+   "nhom": "THBENH",
+   "hsd": "15/03/2028"
+  },
+  {
+   "ten": "PAROSA 500G",
+   "ma": "PAROSA 500G",
+   "ton": 12.0,
+   "dv": "GÓI",
+   "gia_ban": 215000.0,
+   "nhom": "THBENH",
+   "hsd": "23/08/2027"
+  },
+  {
+   "ten": "RIDOXANYL 100G",
+   "ma": "RIDOXANYL 100G",
+   "ton": 5.0,
+   "dv": "GÓI",
+   "gia_ban": 42000.0,
+   "nhom": "THBENH",
+   "hsd": "20/06/2028"
+  },
+  {
+   "ten": "KAKASUPER 15G",
+   "ma": "KAKASUPER 15G",
+   "ton": 29.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "THSAU",
+   "hsd": "03/07/2028"
+  },
+  {
+   "ten": "HUMIC HỢP TRÍ 1KG",
+   "ma": "HUMIC HOP TRI 1KG",
+   "ton": 20.0,
+   "dv": "GÓI",
+   "gia_ban": 80000.0,
+   "nhom": "PBL",
+   "hsd": ""
+  },
+  {
+   "ten": "TOT 80WP 25G",
+   "ma": "TOT 80WP 25G",
+   "ton": 8.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "THCO",
+   "hsd": "08/03/2027"
+  },
+  {
+   "ten": "CAN TRUC 4",
+   "ma": "CAN TRUC 4",
+   "ton": 4.0,
+   "dv": "CÁI",
+   "gia_ban": 90000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "CAN TRUC 5",
+   "ma": "CAN TRUC 5",
+   "ton": 4.0,
+   "dv": "CÁI",
+   "gia_ban": 95000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "CAN TRUC 7",
+   "ma": "CAN TRUC 7",
+   "ton": 5.0,
+   "dv": "CÁI",
+   "gia_ban": 105000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "TAY CẦM HQ",
+   "ma": "TAY CAM HQ",
+   "ton": 6.0,
+   "dv": "CÁI",
+   "gia_ban": 20000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "BÉT 2",
+   "ma": "BET 2",
+   "ton": 2.0,
+   "dv": "CÁI",
+   "gia_ban": 12000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "BÉT 3",
+   "ma": "BET 3",
+   "ton": 1.0,
+   "dv": "CÁI",
+   "gia_ban": 14000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "KHÓA 2 ĐẦU",
+   "ma": "KHOA 2 DAU",
+   "ton": 3.0,
+   "dv": "CÁI",
+   "gia_ban": 30000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "KHÓA 1 ĐẦU",
+   "ma": "KHOA 1 DAU",
+   "ton": 5.0,
+   "dv": "CÁI",
+   "gia_ban": 35000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "BUMROSAI 15G",
+   "ma": "BUMROSAI 15G",
+   "ton": 1.0,
+   "dv": "GÓI",
+   "gia_ban": 15000.0,
+   "nhom": "THBENH",
+   "hsd": "01/04/2027"
+  },
+  {
+   "ten": "DOBINS 250G",
+   "ma": "DOBINS 250G",
+   "ton": 48.0,
+   "dv": "GÓI",
+   "gia_ban": 150000.0,
+   "nhom": "THBENH",
+   "hsd": "14/03/2028"
+  },
+  {
+   "ten": "MOCAR B2 500ML",
+   "ma": "MOCAR B2 500ML",
+   "ton": 2.0,
+   "dv": "CHAI",
+   "gia_ban": 180000.0,
+   "nhom": "THSAU",
+   "hsd": "31/10/2027"
+  },
+  {
+   "ten": "SIÊU KÍCH RỄ 1KG",
+   "ma": "SIEU KICH RE 1KG",
+   "ton": 29.0,
+   "dv": "GÓI",
+   "gia_ban": 165000.0,
+   "nhom": "PBL",
+   "hsd": "25/06/2029"
+  },
+  {
+   "ten": "CỎ CHÁY PARATO 900ML",
+   "ma": "CO CHAY PARATO 900ML",
+   "ton": 6.0,
+   "dv": "CHAI",
+   "gia_ban": 140000.0,
+   "nhom": "THCO",
+   "hsd": "01/08/2027"
+  },
+  {
+   "ten": "KEO LIỀN DA MỸ TIẾN",
+   "ma": "KEO LIEN DA MY TIEN",
+   "ton": 54.0,
+   "dv": "CHAI",
+   "gia_ban": 25000.0,
+   "nhom": "THBENH",
+   "hsd": "14/07/2029"
+  },
+  {
+   "ten": "TERVIGO 100ML",
+   "ma": "TERVIGO 100ML",
+   "ton": 3.0,
+   "dv": "CHAI",
+   "gia_ban": 67000.0,
+   "nhom": "THSAU",
+   "hsd": "23/09/2027"
+  },
+  {
+   "ten": "N3M 100G",
+   "ma": "N3M 100G",
+   "ton": 31.0,
+   "dv": "HỘP",
+   "gia_ban": 20000.0,
+   "nhom": "PBL",
+   "hsd": "09/02/2028"
+  },
+  {
+   "ten": "HEADLINE 100ML",
+   "ma": "HEADLINE 100ML",
+   "ton": 4.0,
+   "dv": "CHAI",
+   "gia_ban": 138000.0,
+   "nhom": "PBL",
+   "hsd": "06/11/2027"
+  },
+  {
+   "ten": "VIBAM 1KG",
+   "ma": "VIBAM 1KG",
+   "ton": 23.0,
+   "dv": "GÓI",
+   "gia_ban": 32000.0,
+   "nhom": "THSAU",
+   "hsd": "18/05/2028"
+  },
+  {
+   "ten": "BRETIL SUPER 100ML",
+   "ma": "BRETIL SUPER 100ML",
+   "ton": 46.0,
+   "dv": "CHAI",
+   "gia_ban": 85000.0,
+   "nhom": "THBENH",
+   "hsd": "30/04/2028"
+  },
+  {
+   "ten": "KALI SUNFAT HÀN 25KG",
+   "ma": "KALI SUNFAT HAN 25KG",
+   "ton": 4.0,
+   "dv": "BAO",
+   "gia_ban": 570000.0,
+   "nhom": "PBL",
+   "hsd": ""
+  },
+  {
+   "ten": "DƯỠNG HOA ĐẬU TRÁI SR 500ML",
+   "ma": "DUONG HOA DAU TRAI SR 500ML",
+   "ton": 23.0,
+   "dv": "CHAI",
+   "gia_ban": 110000.0,
+   "nhom": "PBL",
+   "hsd": "25/03/2028"
+  },
+  {
+   "ten": "RƯỚC MẮT CUA SR 500ML",
+   "ma": "RUOC MAT CUA SR 500ML",
+   "ton": 17.0,
+   "dv": "CHAI",
+   "gia_ban": 110000.0,
+   "nhom": "PBL",
+   "hsd": "20/11/2027"
+  },
+  {
+   "ten": "KÍCH PHÁT TỐ 250ML",
+   "ma": "KICH PHAT TO 250ML",
+   "ton": 36.0,
+   "dv": "CHAI",
+   "gia_ban": 150000.0,
+   "nhom": "PBL",
+   "hsd": "02/03/2029"
+  },
+  {
+   "ten": "SIÊU KALI 500G",
+   "ma": "SIEU KALI 500G",
+   "ton": 27.0,
+   "dv": "GÓI",
+   "gia_ban": 100000.0,
+   "nhom": "PBL",
+   "hsd": "22/04/2029"
+  },
+  {
+   "ten": "VINANA Ủ PHÂN 1KG",
+   "ma": "VINANA U PHAN 1KG",
+   "ton": 20.0,
+   "dv": "GÓI",
+   "gia_ban": 150000.0,
+   "nhom": "PBL",
+   "hsd": "09/08/2028"
+  },
+  {
+   "ten": "BASAGRAN 100ML",
+   "ma": "BASAGRAN 100ML",
+   "ton": 20.0,
+   "dv": "CHAI",
+   "gia_ban": 70000.0,
+   "nhom": "THCO",
+   "hsd": "24/09/2027"
+  },
+  {
+   "ten": "KASUGACIN 450ML",
+   "ma": "KASUGACIN 450ML",
+   "ton": 25.0,
+   "dv": "CHAI",
+   "gia_ban": 120000.0,
+   "nhom": "THBENH",
+   "hsd": "06/08/2027"
+  },
+  {
+   "ten": "DIỆP ĐIỀN 20-20-20 500G",
+   "ma": "DIEP DIEN 20-20-20 500G",
+   "ton": 15.0,
+   "dv": "GÓI",
+   "gia_ban": 115000.0,
+   "nhom": "PBL",
+   "hsd": "25/10/2028"
+  },
+  {
+   "ten": "PROGIB 2.5G",
+   "ma": "PROGIB 2.5G",
+   "ton": 3.0,
+   "dv": "GÓI",
+   "gia_ban": 35000.0,
+   "nhom": "PBL",
+   "hsd": "31/12/2026"
+  },
+  {
+   "ten": "MX3 CHẶN ĐỌT 400G",
+   "ma": "MX3 CHAN DOT 400G",
+   "ton": 18.0,
+   "dv": "HỘP",
+   "gia_ban": 57000.0,
+   "nhom": "PBL",
+   "hsd": "01/02/2029"
+  },
+  {
+   "ten": "CANXIBO SẦU RIÊNG 500ML",
+   "ma": "CANXIBO SAU RIENG 500ML",
+   "ton": 22.0,
+   "dv": "CHAI",
+   "gia_ban": 95000.0,
+   "nhom": "PBL",
+   "hsd": "18/06/2028"
+  },
+  {
+   "ten": "SINASIN 200SL 100ML",
+   "ma": "SINASIN 200SL 100ML",
+   "ton": 14.0,
+   "dv": "CHAI",
+   "gia_ban": 25000.0,
+   "nhom": "THCO",
+   "hsd": "18/04/2028"
+  },
+  {
+   "ten": "DONACOL 100G",
+   "ma": "DONACOL 100G",
+   "ton": 9.0,
+   "dv": "GÓI",
+   "gia_ban": 35000.0,
+   "nhom": "THBENH",
+   "hsd": "02/05/2027"
+  },
+  {
+   "ten": "RAIKAC CHUYEN GIA CHAN DOT 500ML",
+   "ma": "RAIKAC CHUYEN GIA CHAN DOT 500ML",
+   "ton": 2.0,
+   "dv": "CHAI",
+   "gia_ban": 110000.0,
+   "nhom": "PBL",
+   "hsd": "17/05/2028"
+  },
+  {
+   "ten": "NORSHIEL 250G",
+   "ma": "NORSHIEL 250G",
+   "ton": 5.0,
+   "dv": "GÓI",
+   "gia_ban": 132000.0,
+   "nhom": "THBENH",
+   "hsd": "23/03/2028"
+  },
+  {
+   "ten": "CẦN TRÚC 6",
+   "ma": "CAN TRUC 6",
+   "ton": 5.0,
+   "dv": "CÁI",
+   "gia_ban": 100000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "FINICO 2G",
+   "ma": "FINICO 2G",
+   "ton": 81.0,
+   "dv": "GÓI",
+   "gia_ban": 7000.0,
+   "nhom": "THSAU",
+   "hsd": "22/10/2028"
+  },
+  {
+   "ten": "ALY ANDO 3G",
+   "ma": "ALY ANDO 3G",
+   "ton": 379.0,
+   "dv": "GÓI",
+   "gia_ban": 5000.0,
+   "nhom": "THCO",
+   "hsd": "30/11/2027"
+  },
+  {
+   "ten": "GIỐNG BẮP NK7328 BT/GT 1KG",
+   "ma": "GIONG BAP NK7328 BT/GT 1KG",
+   "ton": 10.0,
+   "dv": "GÓI",
+   "gia_ban": 183000.0,
+   "nhom": "GIONG",
+   "hsd": "01/10/2027"
+  },
+  {
+   "ten": "CHITOSAN ĐỎ 500ML",
+   "ma": "CHITOSAN DO 500ML",
+   "ton": 11.0,
+   "dv": "CHAI",
+   "gia_ban": 110000.0,
+   "nhom": "PBL",
+   "hsd": "19/02/2027"
+  },
+  {
+   "ten": "RA HOA XANH 500ML",
+   "ma": "RA HOA XANH 500ML",
+   "ton": 12.0,
+   "dv": "CHAI",
+   "gia_ban": 40000.0,
+   "nhom": "PBL",
+   "hsd": "01/04/2029"
+  },
+  {
+   "ten": "SIÊU NHỆN NAKA 200ML",
+   "ma": "SIEU NHEN NAKA 200ML",
+   "ton": 2.0,
+   "dv": "CHAI",
+   "gia_ban": 95000.0,
+   "nhom": "THSAU",
+   "hsd": "01/12/2027"
+  },
+  {
+   "ten": "SIÊU RA HOA ĐẬU TRÁI 40G",
+   "ma": "SIEU RA HOA DAU TRAI 40G",
+   "ton": 22.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "PBL",
+   "hsd": "27/07/2028"
+  },
+  {
+   "ten": "THẨM THẤU NA 40ML",
+   "ma": "THAM THAU NA 40ML",
+   "ton": 378.0,
+   "dv": "CHAI",
+   "gia_ban": 35000.0,
+   "nhom": "PBL",
+   "hsd": "10/03/2029"
+  },
+  {
+   "ten": "SỨC MẠNH TĂNG TRƯỞNG 40G",
+   "ma": "SUC MANH TANG TRUONG 40G",
+   "ton": 30.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "PBL",
+   "hsd": "04/08/2029"
+  },
+  {
+   "ten": "MEN Ủ KHỬ MÙI 1KG",
+   "ma": "MEN U KHU MUI 1KG",
+   "ton": 15.0,
+   "dv": "GÓI",
+   "gia_ban": 165000.0,
+   "nhom": "PBL",
+   "hsd": "18/05/2027"
+  },
+  {
+   "ten": "CHẤT ĐIỀU HÒA PH ĐẤT LÍT",
+   "ma": "CHAT DIEU HOA PH DAT LIT",
+   "ton": 2.0,
+   "dv": "CHAI",
+   "gia_ban": 150000.0,
+   "nhom": "PBL",
+   "hsd": "05/10/2027"
+  },
+  {
+   "ten": "SƯ TỬ ANH 400ML",
+   "ma": "SU TU ANH 400ML",
+   "ton": 6.0,
+   "dv": "CHAI",
+   "gia_ban": 170000.0,
+   "nhom": "THSAU",
+   "hsd": "22/04/2027"
+  },
+  {
+   "ten": "RESGAN TIGER 450ML",
+   "ma": "RESGAN TIGER 450ML",
+   "ton": 8.0,
+   "dv": "CHAI",
+   "gia_ban": 75000.0,
+   "nhom": "THSAU",
+   "hsd": "08/04/2027"
+  },
+  {
+   "ten": "SIÊU RA RỄ 40G",
+   "ma": "SIEU RA RE 40G",
+   "ton": 7.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "PBL",
+   "hsd": "23/05/2029"
+  },
+  {
+   "ten": "PHỄU TRẮNG",
+   "ma": "PHEU TRANG",
+   "ton": 4.0,
+   "dv": "CÁI",
+   "gia_ban": 27000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "ALY ANDO 30G",
+   "ma": "ALY ANDO 30G",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "THCO",
+   "hsd": ""
+  },
+  {
+   "ten": "SIÊU KALI 40GR",
+   "ma": "SIEU KALI 40GR",
+   "ton": 28.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "PBL",
+   "hsd": "16/08/2029"
+  },
+  {
+   "ten": "NOFACOL 100G",
+   "ma": "NOFACOL 100G",
+   "ton": 19.0,
+   "dv": "GÓI",
+   "gia_ban": 33000.0,
+   "nhom": "THBENH",
+   "hsd": "09/03/2028"
+  },
+  {
+   "ten": "PUSH 90ML",
+   "ma": "PUSH 90ML",
+   "ton": 5.0,
+   "dv": "CHAI",
+   "gia_ban": 85000.0,
+   "nhom": "THCO",
+   "hsd": "08/02/2028"
+  },
+  {
+   "ten": "RẦY XANH SẦU RIÊNG 75WP 100G",
+   "ma": "RAY XANH SAU RIENG 75WP 100G",
+   "ton": 16.0,
+   "dv": "GÓI",
+   "gia_ban": 55000.0,
+   "nhom": "THSAU",
+   "hsd": "14/03/2027"
+  },
+  {
+   "ten": "LEDAN 95SP 100G",
+   "ma": "LEDAN 95SP 100G",
+   "ton": 22.0,
+   "dv": "GÓI",
+   "gia_ban": 75000.0,
+   "nhom": "THSAU",
+   "hsd": "08/10/2028"
+  },
+  {
+   "ten": "NANO KẼM MAGIE 250ML",
+   "ma": "NANO KEM MAGIE 250ML",
+   "ton": 38.0,
+   "dv": "CHAI",
+   "gia_ban": 60000.0,
+   "nhom": "PBL",
+   "hsd": "15/09/2029"
+  },
+  {
+   "ten": "GA3 SỮA 250ML",
+   "ma": "GA3 SUA 250ML",
+   "ton": 51.0,
+   "dv": "CHAI",
+   "gia_ban": 65000.0,
+   "nhom": "PBL",
+   "hsd": "10/05/2029"
+  },
+  {
+   "ten": "CHESSIN 15GR",
+   "ma": "CHESSIN 15GR",
+   "ton": 9.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "THSAU",
+   "hsd": "08/04/2028"
+  },
+  {
+   "ten": "NANO ZINTA 18L",
+   "ma": "NANO ZINTA 18L",
+   "ton": 7.0,
+   "dv": "XÔ",
+   "gia_ban": 1500000.0,
+   "nhom": "PBL",
+   "hsd": "24/02/2029"
+  },
+  {
+   "ten": "THUỐC CHUỘT STORM",
+   "ma": "THUOC CHUOT STORM",
+   "ton": 6.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "THSAU",
+   "hsd": "10/11/2028"
+  },
+  {
+   "ten": "ĐIỀU HOA BẢO 100ML",
+   "ma": "DIEU HOA BAO 100ML",
+   "ton": 21.0,
+   "dv": "CHAI",
+   "gia_ban": 65000.0,
+   "nhom": "PBL",
+   "hsd": "02/05/2029"
+  },
+  {
+   "ten": "ODIN 35G",
+   "ma": "ODIN 35G",
+   "ton": 13.0,
+   "dv": "GÓI",
+   "gia_ban": 50000.0,
+   "nhom": "THSAU",
+   "hsd": "28/10/2027"
+  },
+  {
+   "ten": "KHONG RAY 100G",
+   "ma": "KHONG RAY 100G",
+   "ton": 48.0,
+   "dv": "GÓI",
+   "gia_ban": 55000.0,
+   "nhom": "THSAU",
+   "hsd": "17/06/2028"
+  },
+  {
+   "ten": "NPK 12-12-18 10KG",
+   "ma": "NPK 12-12-18 10KG",
+   "ton": 6.0,
+   "dv": "BAO",
+   "gia_ban": 320000.0,
+   "nhom": "PBL",
+   "hsd": "20/06/2028"
+  },
+  {
+   "ten": "TOXBAIT 1KG",
+   "ma": "TOXBAIT 1KG",
+   "ton": 17.0,
+   "dv": "GÓI",
+   "gia_ban": 42000.0,
+   "nhom": "THSAU",
+   "hsd": "12/12/2027"
+  },
+  {
+   "ten": "BQ900 400ML",
+   "ma": "BQ900 400ML",
+   "ton": 37.0,
+   "dv": "CHAI",
+   "gia_ban": 225000.0,
+   "nhom": "THSAU",
+   "hsd": "09/05/2028"
+  },
+  {
+   "ten": "BO-K-CA 10KG",
+   "ma": "BO-K-CA 10KG",
+   "ton": 7.0,
+   "dv": "BAO",
+   "gia_ban": 350000.0,
+   "nhom": "PBL",
+   "hsd": "01/03/2029"
+  },
+  {
+   "ten": "NILMITE 100ML",
+   "ma": "NILMITE 100ML",
+   "ton": 1.0,
+   "dv": "CHAI",
+   "gia_ban": 95000.0,
+   "nhom": "THSAU",
+   "hsd": ""
+  },
+  {
+   "ten": "ASMILTATOP 400SC 100ML",
+   "ma": "ASMILTATOP 400SC 100ML",
+   "ton": 24.0,
+   "dv": "CHAI",
+   "gia_ban": 110000.0,
+   "nhom": "THBENH",
+   "hsd": "28/04/2027"
+  },
+  {
+   "ten": "LỚN TRÁI NA 5L",
+   "ma": "LON TRAI NA 5L",
+   "ton": 10.0,
+   "dv": "CAN",
+   "gia_ban": 550000.0,
+   "nhom": "PBL",
+   "hsd": "17/03/2028"
+  },
+  {
+   "ten": "NANO BORI 250ML",
+   "ma": "NANO BORI 250ML",
+   "ton": 22.0,
+   "dv": "CHAI",
+   "gia_ban": 150000.0,
+   "nhom": "PBL",
+   "hsd": "03/04/2028"
+  },
+  {
+   "ten": "CHẶN ĐỌT NHẬT ĐIỀN 250ML",
+   "ma": "CHAN DOT NHAT DIEN 250ML",
+   "ton": 9.0,
+   "dv": "CHAI",
+   "gia_ban": 105000.0,
+   "nhom": "PBL",
+   "hsd": "09/04/2028"
+  },
+  {
+   "ten": "CANXIBO SẦU RIÊNG 250ML",
+   "ma": "CANXIBO SAU RIENG 250ML",
+   "ton": 46.0,
+   "dv": "CHAI",
+   "gia_ban": 60000.0,
+   "nhom": "PBL",
+   "hsd": "28/02/2029"
+  },
+  {
+   "ten": "LỚN TRÁI NA 20L",
+   "ma": "LON TRAI NA 20L",
+   "ton": 3.0,
+   "dv": "CAN",
+   "gia_ban": 1500000.0,
+   "nhom": "PBL",
+   "hsd": "17/03/2028"
+  },
+  {
+   "ten": "BPALATOX 100EC NEW 450ML",
+   "ma": "BPALATOX 100EC NEW 450ML",
+   "ton": 20.0,
+   "dv": "CHAI",
+   "gia_ban": 150000.0,
+   "nhom": "THSAU",
+   "hsd": "11/07/2028"
+  },
+  {
+   "ten": "VINCO79 500ML",
+   "ma": "VINCO79 500ML",
+   "ton": 15.0,
+   "dv": "CHAI",
+   "gia_ban": 120000.0,
+   "nhom": "PBL",
+   "hsd": "18/05/2029"
+  },
+  {
+   "ten": "VÀO CƠM SẦU RIÊNG 250G",
+   "ma": "VAO COM SAU RIENG 250G",
+   "ton": 47.0,
+   "dv": "GÓI",
+   "gia_ban": 120000.0,
+   "nhom": "PBL",
+   "hsd": "26/07/2028"
+  },
+  {
+   "ten": "GALLEGOLD 100G",
+   "ma": "GALLEGOLD 100G",
+   "ton": 20.0,
+   "dv": "GÓI",
+   "gia_ban": 85000.0,
+   "nhom": "THBENH",
+   "hsd": "01/10/2027"
+  },
+  {
+   "ten": "VUA PHYTOPH 200G",
+   "ma": "VUA PHYTOPH 200G",
+   "ton": 25.0,
+   "dv": "GÓI",
+   "gia_ban": 115000.0,
+   "nhom": "THBENH",
+   "hsd": "18/05/2028"
+  },
+  {
+   "ten": "BÌNH 2L SUVINA",
+   "ma": "BINH 2L SUVINA",
+   "ton": 9.0,
+   "dv": "CÁI",
+   "gia_ban": 80000.0,
+   "nhom": "MM",
+   "hsd": ""
+  },
+  {
+   "ten": "UNIZEB VÀNG 1KG",
+   "ma": "UNIZEB VANG 1KG",
+   "ton": 8.0,
+   "dv": "GÓI",
+   "gia_ban": 110000.0,
+   "nhom": "THBENH",
+   "hsd": "25/03/2028"
+  },
+  {
+   "ten": "NOFACOL 1KG",
+   "ma": "NOFACOL 1KG",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 210000.0,
+   "nhom": "THBENH",
+   "hsd": ""
+  },
+  {
+   "ten": "PAROSA 325WP 250G",
+   "ma": "PAROSA 325WP 250G",
+   "ton": 15.0,
+   "dv": "GÓI",
+   "gia_ban": 115000.0,
+   "nhom": "THBENH",
+   "hsd": "14/03/2028"
+  },
+  {
+   "ten": "THAN DUOC 250G",
+   "ma": "THAN DUOC 250G",
+   "ton": 40.0,
+   "dv": "GÓI",
+   "gia_ban": 115000.0,
+   "nhom": "THBENH",
+   "hsd": "22/04/2028"
+  },
+  {
+   "ten": "METALAXYL NHẬT 210ML",
+   "ma": "METALAXYL NHAT 210ML",
+   "ton": 17.0,
+   "dv": "CHAI",
+   "gia_ban": 115000.0,
+   "nhom": "THBENH",
+   "hsd": "04/07/2028"
+  },
+  {
+   "ten": "THIPRO FO-LI 240ML",
+   "ma": "THIPRO FO-LI 240ML",
+   "ton": 34.0,
+   "dv": "CHAI",
+   "gia_ban": 105000.0,
+   "nhom": "THSAU",
+   "hsd": "17/07/2027"
+  },
+  {
+   "ten": "PHÂN HỮU CƠ VI SINH RAIKAC A 10KG",
+   "ma": "PHAN HC VS RAIKAC A 10KG",
+   "ton": 8.0,
+   "dv": "BAO",
+   "gia_ban": 150000.0,
+   "nhom": "PBL",
+   "hsd": "14/11/2028"
+  },
+  {
+   "ten": "KALI BO HỮU CƠ 250ML",
+   "ma": "KALI BO HUU CO 250ML",
+   "ton": 27.0,
+   "dv": "CHAI",
+   "gia_ban": 65000.0,
+   "nhom": "PBL",
+   "hsd": "10/05/2029"
+  },
+  {
+   "ten": "NEWMELEE 20ML",
+   "ma": "NEWMELEE 20ML",
+   "ton": 1.0,
+   "dv": "HỘP",
+   "gia_ban": 18000.0,
+   "nhom": "THCO",
+   "hsd": ""
+  },
+  {
+   "ten": "METAL MXYL 35 200G",
+   "ma": "METAL MXYL 35 200G",
+   "ton": 14.0,
+   "dv": "GÓI",
+   "gia_ban": 125000.0,
+   "nhom": "THBENH",
+   "hsd": "02/07/2028"
+  },
+  {
+   "ten": "BOMBIGOLD 100G",
+   "ma": "BOMBIGOLD 100G",
+   "ton": 22.0,
+   "dv": "GÓI",
+   "gia_ban": 90000.0,
+   "nhom": "THSAU",
+   "hsd": "19/12/2027"
+  },
+  {
+   "ten": "TRICHO HK LÍT",
+   "ma": "TRICHO HK LIT",
+   "ton": 16.0,
+   "dv": "CHAI",
+   "gia_ban": 100000.0,
+   "nhom": "PBL",
+   "hsd": "10/07/2027"
+  },
+  {
+   "ten": "TOSI 30WG 100G",
+   "ma": "TOSI 30WG 100G",
+   "ton": 26.0,
+   "dv": "GÓI",
+   "gia_ban": 35000.0,
+   "nhom": "THSAU",
+   "hsd": "01/10/2028"
+  },
+  {
+   "ten": "NPK 16-16-16 25KG",
+   "ma": "NPK 16-16-16 25KG",
+   "ton": 7.0,
+   "dv": "BAO",
+   "gia_ban": 425000.0,
+   "nhom": "PBL",
+   "hsd": "09/02/2029"
+  },
+  {
+   "ten": "BINHFOS 450ML",
+   "ma": "BINHFOS 450ML",
+   "ton": 8.0,
+   "dv": "CHAI",
+   "gia_ban": 155000.0,
+   "nhom": "THSAU",
+   "hsd": "22/08/2027"
+  },
+  {
+   "ten": "TIKSUN 100G",
+   "ma": "TIKSUN 100G",
+   "ton": 58.0,
+   "dv": "GÓI",
+   "gia_ban": 25000.0,
+   "nhom": "THSAU",
+   "hsd": "31/03/2028"
+  },
+  {
+   "ten": "CHESSIN 100G",
+   "ma": "CHESSIN 100G",
+   "ton": 20.0,
+   "dv": "GÓI",
+   "gia_ban": 95000.0,
+   "nhom": "THSAU",
+   "hsd": "05/03/2028"
+  },
+  {
+   "ten": "HUMATE GOLD 30L",
+   "ma": "HUMATE GOLD 30L",
+   "ton": 7.0,
+   "dv": "PHUY",
+   "gia_ban": 2450000.0,
+   "nhom": "PBL",
+   "hsd": "22/02/2029"
+  },
+  {
+   "ten": "FORCIN KOTA 1/2",
+   "ma": "FORCIN KOTA 1/2",
+   "ton": 18.0,
+   "dv": "CHAI",
+   "gia_ban": 65000.0,
+   "nhom": "THSAU",
+   "hsd": "12/03/2028"
+  },
+  {
+   "ten": "DRAMA 200EC 240ML",
+   "ma": "DRAMA 200EC 240ML",
+   "ton": 52.0,
+   "dv": "CHAI",
+   "gia_ban": 100000.0,
+   "nhom": "THSAU",
+   "hsd": "25/08/2028"
+  },
+  {
+   "ten": "BISECTOX 500EC 240ML",
+   "ma": "BISECTOX 500EC 240ML",
+   "ton": 9.0,
+   "dv": "CHAI",
+   "gia_ban": 75000.0,
+   "nhom": "THSAU",
+   "hsd": "01/04/2027"
+  },
+  {
+   "ten": "HUMATE CARBON 5L",
+   "ma": "HUMATE CARBON 5L",
+   "ton": 6.0,
+   "dv": "XÔ",
+   "gia_ban": 675000.0,
+   "nhom": "PBL",
+   "hsd": "25/05/2029"
+  },
+  {
+   "ten": "DOSIMAX GOLD 200ML",
+   "ma": "DOSIMAX GOLD 200ML",
+   "ton": 8.0,
+   "dv": "CHAI",
+   "gia_ban": 220000.0,
+   "nhom": "THBENH",
+   "hsd": "17/02/2027"
+  },
+  {
+   "ten": "DOFEN GOAL 200ML",
+   "ma": "DOFEN GOAL 200ML",
+   "ton": 2.0,
+   "dv": "CHAI",
+   "gia_ban": 185000.0,
+   "nhom": "THSAU",
+   "hsd": "14/02/2027"
+  },
+  {
+   "ten": "NHẬT ĐIỀN-CA GIÀ LÁ 500ML",
+   "ma": "NHAT DIEN-CA GIA LA 500ML",
+   "ton": 26.0,
+   "dv": "CHAI",
+   "gia_ban": 125000.0,
+   "nhom": "PBL",
+   "hsd": "05/04/2028"
+  },
+  {
+   "ten": "HUMATE CARBON 20L",
+   "ma": "HUMATE CARBON 20L",
+   "ton": 6.0,
+   "dv": "XÔ",
+   "gia_ban": 2500000.0,
+   "nhom": "PBL",
+   "hsd": "12/02/2029"
+  },
+  {
+   "ten": "ETOGGO 200ML",
+   "ma": "ETOGGO 200ML",
+   "ton": 1.0,
+   "dv": "CHAI",
+   "gia_ban": 165000.0,
+   "nhom": "THSAU",
+   "hsd": ""
+  },
+  {
+   "ten": "MANCOZEB XANH ẤN ĐỘ 1KG",
+   "ma": "MANCOZEB XANH AN DO 1KG",
+   "ton": 7.0,
+   "dv": "GÓI",
+   "gia_ban": 135000.0,
+   "nhom": "THBENH",
+   "hsd": "06/01/2028"
+  },
+  {
+   "ten": "BÁO ĐEN 450ML",
+   "ma": "BAO DEN 450ML",
+   "ton": 14.0,
+   "dv": "HỘP",
+   "gia_ban": 215000.0,
+   "nhom": "THSAU",
+   "hsd": "09/03/2028"
+  },
+  {
+   "ten": "DIỆT CỎ MẦM 100ML",
+   "ma": "DIET CO MAM 100ML",
+   "ton": 16.0,
+   "dv": "CHAI",
+   "gia_ban": 29000.0,
+   "nhom": "THCO",
+   "hsd": "03/12/2028"
+  },
+  {
+   "ten": "PHÂN HÓA MẦM HOA 500ML",
+   "ma": "PHAN HOA MAM HOA 500ML",
+   "ton": 13.0,
+   "dv": "CHAI",
+   "gia_ban": 110000.0,
+   "nhom": "PBL",
+   "hsd": "03/01/2028"
+  },
+  {
+   "ten": "SIEUGON 85GR 1KG",
+   "ma": "SIEUGON 85GR 1KG",
+   "ton": 21.0,
+   "dv": "GÓI",
+   "gia_ban": 58000.0,
+   "nhom": "THSAU",
+   "hsd": "06/05/2028"
+  },
+  {
+   "ten": "AST 7-5-44 1KG",
+   "ma": "AST 7-5-44 1KG",
+   "ton": 4.0,
+   "dv": "HỘP",
+   "gia_ban": 105000.0,
+   "nhom": "PBL",
+   "hsd": "03/04/2029"
+  },
+  {
+   "ten": "HPC NƯỚC VÀNG 500ML",
+   "ma": "HPC NUOC VANG 500ML",
+   "ton": 4.0,
+   "dv": "CHAI",
+   "gia_ban": 53000.0,
+   "nhom": "PBL",
+   "hsd": "01/04/2029"
+  },
+  {
+   "ten": "CA SI 500ML HỢP TRÍ",
+   "ma": "CA SI 500ML HOP TRI",
+   "ton": 15.0,
+   "dv": "CHAI",
+   "gia_ban": 70000.0,
+   "nhom": "PBL",
+   "hsd": "06/04/2029"
+  },
+  {
+   "ten": "PHÂN BÓN HỮU CƠ RAIKAC D 25KG",
+   "ma": "RAIKAC D- HUMIC DAM DAC 25KG",
+   "ton": 30.0,
+   "dv": "BAO",
+   "gia_ban": 325000.0,
+   "nhom": "PBL",
+   "hsd": "15/09/2029"
+  },
+  {
+   "ten": "PHÂN NỞ HÀN-ORGANIC VNG 79 20KG",
+   "ma": "PHAN NO HAN- ORGANIC VNG 79 20KG",
+   "ton": 10.0,
+   "dv": "BAO",
+   "gia_ban": 200000.0,
+   "nhom": "PBL",
+   "hsd": "09/08/2028"
+  },
+  {
+   "ten": "PHÂN BÓN HỮU CƠ RAIKAC B 10KG (CHỐNG SƯỢNG)",
+   "ma": "PHAN BON HUU CO RAIKAC B 10KG",
+   "ton": 3.0,
+   "dv": "BAO",
+   "gia_ban": 280000.0,
+   "nhom": "PBL",
+   "hsd": "31/08/2028"
+  },
+  {
+   "ten": "SIÊU RA HOA NHÃN 1KG",
+   "ma": "SIEU RA HOA NHAN 1KG",
+   "ton": 19.0,
+   "dv": "GÓI",
+   "gia_ban": 50000.0,
+   "nhom": "PBL",
+   "hsd": "01/08/2029"
+  },
+  {
+   "ten": "AMICOL 360EC 240ML",
+   "ma": "AMICOL 360EC 240ML",
+   "ton": 15.0,
+   "dv": "CHAI",
+   "gia_ban": 150000.0,
+   "nhom": "THBENH",
+   "hsd": "21/06/2027"
+  },
+  {
+   "ten": "XỊT ỐC VỊT ĐỎ 20G",
+   "ma": "XIT OC VIT DO 20G",
+   "ton": 28.0,
+   "dv": "GÓI",
+   "gia_ban": 12000.0,
+   "nhom": "THSAU",
+   "hsd": "15/04/2028"
+  },
+  {
+   "ten": "CHẶN ĐỌT 24H 500ML",
+   "ma": "CHAN DOT 24H 500ML",
+   "ton": 33.0,
+   "dv": "CHAI",
+   "gia_ban": 70000.0,
+   "nhom": "PBL",
+   "hsd": "20/06/2028"
+  },
+  {
+   "ten": "RAIKAC AMINO 5L",
+   "ma": "RAIKAC AMINO 5L",
+   "ton": 1.0,
+   "dv": "XÔ",
+   "gia_ban": 800000.0,
+   "nhom": "PBL",
+   "hsd": "03/02/2029"
+  },
+  {
+   "ten": "ĐIỀN MỸ 1KG",
+   "ma": "DIEN MY 1KG",
+   "ton": 26.0,
+   "dv": "HỘP",
+   "gia_ban": 165000.0,
+   "nhom": "PBL",
+   "hsd": "25/10/2028"
+  },
+  {
+   "ten": "BRASSINOLIDE 250ML",
+   "ma": "BRASSINOLIDE 250ML",
+   "ton": 31.0,
+   "dv": "CHAI",
+   "gia_ban": 120000.0,
+   "nhom": "PBL",
+   "hsd": "23/04/2028"
+  },
+  {
+   "ten": "MOLYPDEN 250ML",
+   "ma": "MOLYPDEN 250ML",
+   "ton": 64.0,
+   "dv": "CHAI",
+   "gia_ban": 120000.0,
+   "nhom": "PBL",
+   "hsd": "10/07/2028"
+  },
+  {
+   "ten": "NANO ĐỒNG 500G",
+   "ma": "NANO DONG 500G",
+   "ton": 8.0,
+   "dv": "GÓI",
+   "gia_ban": 135000.0,
+   "nhom": "PBL",
+   "hsd": "16/09/2028"
+  },
+  {
+   "ten": "PHÂN BÓN HỮU CƠ RAIKAC E 20L- ĐẠM CÁ",
+   "ma": "DAM CA 20L",
+   "ton": 4.0,
+   "dv": "CAN",
+   "gia_ban": 850000.0,
+   "nhom": "PBL",
+   "hsd": "03/11/2028"
+  },
+  {
+   "ten": "SIÊU DIỆT CỎ BẮP 900ML",
+   "ma": "SIEU DIET CO BAP 900ML",
+   "ton": 3.0,
+   "dv": "CHAI",
+   "gia_ban": 80000.0,
+   "nhom": "THCO",
+   "hsd": "27/05/2028"
+  },
+  {
+   "ten": "SUPER PLUS 35SC 6ML",
+   "ma": "SUPER PLUS 35SC 6ML",
+   "ton": 23.0,
+   "dv": "GÓI",
+   "gia_ban": 18000.0,
+   "nhom": "THSAU",
+   "hsd": "10/04/2027"
+  },
+  {
+   "ten": "COMBI GA3 250ML",
+   "ma": "COMBI GA3 250ML",
+   "ton": 6.0,
+   "dv": "CHAI",
+   "gia_ban": 150000.0,
+   "nhom": "PBL",
+   "hsd": "22/08/2028"
+  },
+  {
+   "ten": "CMP VUA RẦY RỆP 240ML",
+   "ma": "CMP VUA RAY REP 240ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 95000.0,
+   "nhom": "THSAU",
+   "hsd": ""
+  },
+  {
+   "ten": "DRAMA 35ML",
+   "ma": "DRAMA 35ML",
+   "ton": 2.0,
+   "dv": "CHAI",
+   "gia_ban": 25000.0,
+   "nhom": "THSAU",
+   "hsd": "04/02/2028"
+  },
+  {
+   "ten": "DOSUMA 12G",
+   "ma": "DOSUMA 12G",
+   "ton": 25.0,
+   "dv": "GÓI",
+   "gia_ban": 18000.0,
+   "nhom": "THBENH",
+   "hsd": "05/02/2027"
+  },
+  {
+   "ten": "CHLORIN 25ML",
+   "ma": "CHLORIN 25ML",
+   "ton": 67.0,
+   "dv": "GÓI",
+   "gia_ban": 18000.0,
+   "nhom": "THSAU",
+   "hsd": ""
+  },
+  {
+   "ten": "AMETIN TIGER 100ML",
+   "ma": "AMETIN TIGER 100ML",
+   "ton": 4.0,
+   "dv": "CHAI",
+   "gia_ban": 50000.0,
+   "nhom": "THSAU",
+   "hsd": "06/09/2027"
+  },
+  {
+   "ten": "PHÂN HỮU CƠ RAIKAC D 10KG (6 IN 1)",
+   "ma": "RAIKAC D- HUMIC 6N1 10KG",
+   "ton": 9.0,
+   "dv": "BAO",
+   "gia_ban": 280000.0,
+   "nhom": "PBL",
+   "hsd": "29/08/2029"
+  },
+  {
+   "ten": "PHÂN BÓN HỮU CƠ RAIKAC A 1KG (TRICHODERMA NA)",
+   "ma": "RAIKAC A- TRICHODERMA NA 1KG",
+   "ton": 36.0,
+   "dv": "GÓI",
+   "gia_ban": 60000.0,
+   "nhom": "PBL",
+   "hsd": "31/08/2029"
+  },
+  {
+   "ten": "PHÂN BÓN HỮU CƠ RAIKAC E 10KG",
+   "ma": "DAM HUU CO- RAIKAC E 10KG",
+   "ton": 41.0,
+   "dv": "BAO",
+   "gia_ban": 210000.0,
+   "nhom": "PBL",
+   "hsd": "16/09/2028"
+  },
+  {
+   "ten": "PBL TRUNG- VI LƯỢNG CÓ CHẤT ĐIỀU HÒA SINH TRƯỞNG HAPPYAND 500G",
+   "ma": "MAGIE 500G - HAPPYEND",
+   "ton": 40.0,
+   "dv": "GÓI",
+   "gia_ban": 110000.0,
+   "nhom": "PBL",
+   "hsd": "12/11/2028"
+  },
+  {
+   "ten": "PHÂN BÓN VI LƯỢNG SYNTA 7 250ML (COMBI)",
+   "ma": "COMBI 250ML",
+   "ton": 11.0,
+   "dv": "CHAI",
+   "gia_ban": 65000.0,
+   "nhom": "PBL",
+   "hsd": "01/10/2028"
+  },
+  {
+   "ten": "ETOVAM 45SC 100ML",
+   "ma": "ETOVAM 45SC 100ML",
+   "ton": 6.0,
+   "dv": "CHAI",
+   "gia_ban": 135000.0,
+   "nhom": "THSAU",
+   "hsd": "06/09/2027"
+  },
+  {
+   "ten": "PHÂN BÓN VI LƯƠNG SYNTA 5 10KG(TRUNG VI LƯỢNG)",
+   "ma": "TRUNG VI LUONG 10KG",
+   "ton": 4.0,
+   "dv": "BAO",
+   "gia_ban": 650000.0,
+   "nhom": "PBL",
+   "hsd": "25/02/2029"
+  },
+  {
+   "ten": "COC 85 20G",
+   "ma": "COC 85 20G",
+   "ton": 38.0,
+   "dv": "GÓI",
+   "gia_ban": 15000.0,
+   "nhom": "THBENH",
+   "hsd": "24/02/2028"
+  },
+  {
+   "ten": "PHÂN BÓN NPK- TRUNG VI LƯỢNG NÔNG Á 4 500ML",
+   "ma": "COMBI FULVIC RONG BIEN 500ML",
+   "ton": 74.0,
+   "dv": "CHAI",
+   "gia_ban": 145000.0,
+   "nhom": "PBL",
+   "hsd": "10/07/2029"
+  },
+  {
+   "ten": "LÂN ĐỎ 20L",
+   "ma": "LAN DO 20L",
+   "ton": 3.0,
+   "dv": "CAN",
+   "gia_ban": 2350000.0,
+   "nhom": "PBL",
+   "hsd": "06/01/2029"
+  },
+  {
+   "ten": "MKP ASANZO 1KG",
+   "ma": "MKP ASANZO 1KG",
+   "ton": 27.0,
+   "dv": "GÓI",
+   "gia_ban": 85000.0,
+   "nhom": "PBL",
+   "hsd": "08/01/2028"
+  },
+  {
+   "ten": "PHÂN BÓN LÁ NHIỀU THÀNH PHẦN DIỆP ĐIỀN 500G",
+   "ma": "CARBON HUMIC 500G",
+   "ton": 6.0,
+   "dv": "GÓI",
+   "gia_ban": 150000.0,
+   "nhom": "PBL",
+   "hsd": "19/10/2028"
+  },
+  {
+   "ten": "PHÂN BÓN LÁ PK- VI LƯỢNG NHẬT ĐIỀN-K 500ML",
+   "ma": "MK-PHOS 500ML",
+   "ton": 8.0,
+   "dv": "CHAI",
+   "gia_ban": 80000.0,
+   "nhom": "PBL",
+   "hsd": "06/10/2028"
+  },
+  {
+   "ten": "GOODSIN 200SL 900ML",
+   "ma": "GOODSIN 200SL 900ML",
+   "ton": 42.0,
+   "dv": "CHAI",
+   "gia_ban": 80000.0,
+   "nhom": "THCO",
+   "hsd": "15/10/2028"
+  },
+  {
+   "ten": "SIÊU LAN 86 1KG",
+   "ma": "SIEU LAN 86 1KG",
+   "ton": 24.0,
+   "dv": "GÓI",
+   "gia_ban": 140000.0,
+   "nhom": "PBL",
+   "hsd": "24/12/2028"
+  },
+  {
+   "ten": "NOFARA 350SC 240ML",
+   "ma": "NOFARA 350SC 240ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 105000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "CHLORIN 100ML",
+   "ma": "CHLORIN 100ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 70000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "ASUPERGRAS 900ML SYNTAX",
+   "ma": "ASUPERGRAS 900ML SYNTAX",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 85000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "AZOSAIC 400SC 15ML",
+   "ma": "AZOSAIC 400SC 15ML",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 18000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "PHAN NO BI 80 NET 25KG",
+   "ma": "PHAN NO BI 80 NET 25KG",
+   "ton": 0.0,
+   "dv": "BAO",
+   "gia_ban": 275000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "AMINO CARBON 500ML",
+   "ma": "AMINO CARBON 500ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 125000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "GLUX 200SL 900ML",
+   "ma": "GLUX 200SL 900ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 80000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "NPK 30-10-10 25KG",
+   "ma": "NPK 30-10-10 25KG",
+   "ton": 0.0,
+   "dv": "BAO",
+   "gia_ban": 575000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "CHAVEZ 100G",
+   "ma": "CHAVEZ 100G",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 105000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "JAPAVIL GLOBAL L",
+   "ma": "JAPAVIL GLOBAL L",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 180000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "REDGENT 240ML",
+   "ma": "REDGENT 240ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 125000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "AF-METAZONE 8ML",
+   "ma": "AF-METAZONE 8ML",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "BRETIL SUPER 10ML",
+   "ma": "BRETIL SUPER 10ML",
+   "ton": 0.0,
+   "dv": "HỦ",
+   "gia_ban": 10000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "ASUPERGRAS 4.5L SYNTAX",
+   "ma": "ASUPERGRAS 4.5L SYNTAX",
+   "ton": 0.0,
+   "dv": "CAN",
+   "gia_ban": 370000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "RED ARMY 240ML",
+   "ma": "RED ARMY 240ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 155000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "SPIRO 240ML",
+   "ma": "SPIRO 240ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 95000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "BIO 36 250G NA",
+   "ma": "BIO 36 250G NA",
+   "ton": 0.0,
+   "dv": "HỘP",
+   "gia_ban": 95000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "BK ANKZEB VANG 1KG",
+   "ma": "BK ANKZEB VANG 1KG",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 120000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "TRICHO HK 1KG",
+   "ma": "TRICHO HK 1KG",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 75000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "LOGICHU 450ML",
+   "ma": "LOGICHU 450ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 105000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "NPK 12-11-18 25KG",
+   "ma": "NPK 12-11-18 25KG",
+   "ton": 0.0,
+   "dv": "BAO",
+   "gia_ban": 570000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "GALEGOLD 100G",
+   "ma": "GALEGOLD 100G",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 85000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "SOMETHRIN 450ML",
+   "ma": "SOMETHRIN 450ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 145000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "SAICOBA 400ML",
+   "ma": "SAICOBA 400ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 55000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "BET 1",
+   "ma": "BET 1",
+   "ton": 0.0,
+   "dv": "CÁI",
+   "gia_ban": 10000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "DOBINS 500G",
+   "ma": "DOBINS 500G",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 280000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "SIEU KALI BO 1KG",
+   "ma": "SIEU KALI BO 1KG",
+   "ton": 0.0,
+   "dv": "HỘP",
+   "gia_ban": 190000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "DUONG TRAI SAU RIENG 1/2",
+   "ma": "DUONG TRAI SAU RIENG 1/2",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 105000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "PREFIT 100ML",
+   "ma": "PREFIT 100ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 0.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "SECSAIGON 100ML",
+   "ma": "SECSAIGON 100ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 28000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "AN/ AFUDAN 20SC 500ML",
+   "ma": "AN/ AFUDAN 20SC 500ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 205000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "CANXI MAGIE HUU CO 5L",
+   "ma": "CANXI MAGIE HUU CO 5L",
+   "ton": 0.0,
+   "dv": "CAN",
+   "gia_ban": 580000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "ARAFAS 270SC 240ML",
+   "ma": "ARAFAS 270SC 240ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 185000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "SUPERGRAS LIT",
+   "ma": "SUPERGRAS LIT",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 100000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "ZOBINS 240ML",
+   "ma": "ZOBINS 240ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 175000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "GA3 200ST 5G",
+   "ma": "GA3 200ST 5G",
+   "ton": 0.0,
+   "dv": "VIÊN",
+   "gia_ban": 30000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "NPK 20-20-15 25KG",
+   "ma": "NPK 20-20-15 25KG",
+   "ton": 0.0,
+   "dv": "BAO",
+   "gia_ban": 500000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "ANTACO 450ML VT",
+   "ma": "ANTACO 450ML VT",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 50000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "ZOTU 400SC 200ML",
+   "ma": "ZOTU 400SC 200ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 220000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "TRAU RUNG DEN 900ML",
+   "ma": "TRAU RUNG DEN 900ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 46333.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "BOLIS 12G 1KG",
+   "ma": "BOLIS 12G 1KG",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 42000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "RONG LUA AST 200G",
+   "ma": "RONG LUA AST 200G",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 125000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "FAMYCIN USA 20G",
+   "ma": "FAMYCIN USA 20G",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 15000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "NPK 33-10-10 1KG",
+   "ma": "NPK 33-10-10 1KG",
+   "ton": 0.0,
+   "dv": "HỘP",
+   "gia_ban": 145000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "TVG 565 450ML",
+   "ma": "TVG 565 450ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 225000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "6BA GA4 7 250ML",
+   "ma": "6BA GA4 7 250ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 110000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "MATAXYL 100G",
+   "ma": "MATAXYL 100G",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 95000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "NOFARA 35WG 100G",
+   "ma": "NOFARA 35WG 100G",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 50000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "F95 100ML",
+   "ma": "F95 100ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 20000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "TRUNG VI LUONG SYNTA 5 15KG",
+   "ma": "TRUNG VI LUONG SYNTA 5 15KG",
+   "ton": 0.0,
+   "dv": "XÔ",
+   "gia_ban": 950000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "SK SAI GON 480ML",
+   "ma": "SK SAI GON 480ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 55000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "RIDOMIL GOLD 100G",
+   "ma": "RIDOMIL GOLD 100G",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 55000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "SUPER KEM 1/2",
+   "ma": "SUPER KEM 1/2",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 95000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "RAIKAC AMINO 10L",
+   "ma": "RAIKAC AMINO 10L",
+   "ton": 0.0,
+   "dv": "XÔ",
+   "gia_ban": 1306667.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "VUA DAI BANG 12ML",
+   "ma": "VUA DAI BANG 12ML",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 20000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "MANCOZEB XANH 1KG",
+   "ma": "MANCOZEB XANH 1KG",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 160000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "HEFE CHONG RUNG 240ML",
+   "ma": "HEFE CHONG RUNG 240ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 170000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "KALI SUNFAT MY 25KG",
+   "ma": "KALI SUNFAT MY 25KG",
+   "ton": 0.0,
+   "dv": "BAO",
+   "gia_ban": 750000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "BIO 36 NA 1KG",
+   "ma": "BIO 36 NA 1KG",
+   "ton": 0.0,
+   "dv": "HỘP",
+   "gia_ban": 210000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "THIPRO AST 450ML",
+   "ma": "THIPRO AST 450ML",
+   "ton": 0.0,
+   "dv": "HỘP",
+   "gia_ban": 215000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "NHAT DIEN-K RA HOA 500ML",
+   "ma": "NHAT DIEN-K RA HOA 500ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 110000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "AFUDAN CMP 450ML",
+   "ma": "AFUDAN CMP 450ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 180000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "MA LUC 100G",
+   "ma": "MA LUC 100G",
+   "ton": 0.0,
+   "dv": "GÓI",
+   "gia_ban": 23000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "THIPRO 90ML",
+   "ma": "THIPRO 90ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 50000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "TACHI NHEN 200ML",
+   "ma": "TACHI NHEN 200ML",
+   "ton": 0.0,
+   "dv": "CHAI",
+   "gia_ban": 165000.0,
+   "nhom": "",
+   "hsd": ""
+  },
+  {
+   "ten": "DAM CA 18L",
+   "ma": "DAM CA 18L",
+   "ton": 0.0,
+   "dv": "CAN",
+   "gia_ban": 850000.0,
+   "nhom": "",
+   "hsd": ""
+  }
+ ],
+ "han_muc": [
+  {
+   "tai_khoan": "TK1 MiMo",
+   "con_lai": "chưa cập nhật",
+   "reset": ""
+  },
+  {
+   "tai_khoan": "TK2",
+   "con_lai": "đã hết 100% (14/12)",
+   "reset": "16/12/2026 15:55, dùng lại từ 17/12"
+  },
+  {
+   "tai_khoan": "TK3 Trợ Lý MiMo",
+   "con_lai": "còn 99% (cập nhật 15/12 00:00)",
+   "reset": "21/12/2026 11:05"
+  },
+  {
+   "tai_khoan": "TK4",
+   "con_lai": "còn 98% (cập nhật 15/12 00:00)",
+   "reset": "21/12/2026 10:46"
+  }
+ ],
+ "nguon_han_muc": "trang-thai-chung.md cập nhật 15/12/2026 07:19"
+};
+const fmt=n=>n==null?'chưa có dữ liệu':Math.round(n).toLocaleString('vi-VN')+'đ';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+/* Âm lịch Việt Nam (thuật toán Hồ Ngọc Đức, múi giờ +7) */
+function jdFromDate(d,m,y){const a=Math.floor((14-m)/12),yy=y+4800-a,mm=m+12*a-3;return d+Math.floor((153*mm+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)-32045}
+function newMoon(k){const T=k/1236.85,T2=T*T,T3=T2*T,dr=Math.PI/180;let J=2415020.75933+29.53058868*k+0.0001178*T2-0.000000155*T3+0.00033*Math.sin((166.56+132.87*T-0.009173*T2)*dr);const M=359.2242+29.10535608*k-0.0000333*T2-0.00000347*T3,Mp=306.0253+385.81691806*k+0.0107306*T2+0.00001236*T3,F=21.2964+390.67050646*k-0.0016528*T2-0.00000239*T3;let C=(0.1734-0.000393*T)*Math.sin(M*dr)+0.0021*Math.sin(2*M*dr)-0.4068*Math.sin(Mp*dr)+0.0161*Math.sin(2*Mp*dr)-0.0004*Math.sin(3*Mp*dr)+0.0104*Math.sin(2*F*dr)-0.0051*Math.sin((M+Mp)*dr)-0.0074*Math.sin((M-Mp)*dr)+0.0004*Math.sin((2*F+M)*dr)-0.0004*Math.sin((2*F-M)*dr)-0.0006*Math.sin((2*F+Mp)*dr)+0.0010*Math.sin((2*F-Mp)*dr)+0.0005*Math.sin((2*Mp+M)*dr);const dt=T<-11?0.001+0.000839*T+0.0002261*T2-0.00000045*T3-0.000000011*T*T3:-0.000278+0.000265*T+0.000262*T2;return Math.floor(J+C-dt+0.5+7/24)}
+function sunLong(jdn){const T=(jdn-2451545.5)/36525,T2=T*T,dr=Math.PI/180,M=357.52910+35999.05030*T-0.0001559*T2-0.00000048*T*T2,L0=280.46645+36000.76983*T+0.0003032*T2,DL=(1.914600-0.004817*T-0.000014*T2)*Math.sin(M*dr)+(0.019993-0.000101*T)*Math.sin(2*M*dr)+0.000290*Math.sin(3*M*dr);let L=(L0+DL)*dr;L=L-Math.PI*2*Math.floor(L/(Math.PI*2));return Math.floor(L/Math.PI*6)}
+function lunarMonth11(yy){const off=jdFromDate(31,12,yy)-2415021,k=Math.floor(off/29.530588853);let nm=newMoon(k);if(sunLong(nm)>=9)nm=newMoon(k-1);return nm}
+function leapOffset(a11){const k=Math.floor((a11-2415021.076998695)/29.530588853+0.5);let last=0,i=1,arc=sunLong(newMoon(k+i));do{last=arc;i++;arc=sunLong(newMoon(k+i))}while(arc!==last&&i<14);return i-1}
+function lunar(d,m,y){const jdn=jdFromDate(d,m,y),k=Math.floor((jdn-2415021.076998695)/29.530588853);let ms=newMoon(k+1);if(ms>jdn)ms=newMoon(k);let a11=lunarMonth11(y),b11=a11,ly;if(a11>=ms){ly=y;a11=lunarMonth11(y-1)}else{ly=y+1;b11=lunarMonth11(y+1)}const diff=Math.floor((ms-a11)/29);let leap=false,lm=diff+11;if(b11-a11>365){const lo=leapOffset(a11);if(diff>=lo){lm=diff+10;if(diff===lo)leap=true}}if(lm>12)lm-=12;if(lm>=11&&diff<4)ly-=1;const can=['Canh','Tân','Nhâm','Quý','Giáp','Ất','Bính','Đinh','Mậu','Kỷ'],chi=['Thân','Dậu','Tuất','Hợi','Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi'];return{day:jdn-ms+1,month:lm,year:ly,leap,name:can[ly%10]+' '+chi[ly%12]}}
+function clock(){const n=new Date(),l=lunar(n.getDate(),n.getMonth()+1,n.getFullYear());document.getElementById('clock').textContent=n.toLocaleString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})+` · Âm lịch ${l.day}/${l.month}${l.leap?' nhuận':''} ${l.name}`}
+setInterval(clock,1000);clock();
+document.getElementById('chips').innerHTML=`<span class="chip">Tiền hàng tồn: <b>${fmt(D.tong_tien_hang_ton_gia_ban)}</b></span>`+D.han_muc.map(h=>`<span class="chip">${esc(h.tai_khoan)}: ${esc(h.con_lai)}${h.reset?' · reset '+esc(h.reset):''}</span>`).join('');
+function show(i,btn){[0,1,2].forEach(j=>document.getElementById('p'+j).hidden=j!==i);document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');window.scrollTo(0,0)}
+/* Trang 1 */
+const mSel=document.getElementById('month');mSel.innerHTML=D.thang.map(m=>`<option value="${m.month}">Tháng ${m.month}/${m.year}</option>`).join('');mSel.value=D.thang[D.thang.length-1].month;
+let expenses={};try{expenses=JSON.parse(localStorage.getItem('baonong-chi-phi'))||{}}catch(e){}
+function saveExp(){localStorage.setItem('baonong-chi-phi',JSON.stringify(expenses))}
+function addExp(){const name=document.getElementById('expName').value.trim(),amt=+document.getElementById('expAmt').value||0;if(!name||!amt)return alert('Anh nhập tên và số tiền chi phí.');const m=mSel.value;(expenses[m]=expenses[m]||[]).push({name,amt});saveExp();document.getElementById('expName').value='';document.getElementById('expAmt').value='';renderMonth()}
+function delExp(i){expenses[mSel.value].splice(i,1);saveExp();renderMonth()}
+function renderMonth(){const m=D.thang.find(x=>x.month==mSel.value),ex=expenses[mSel.value]||[],tot=ex.reduce((s,e)=>s+e.amt,0);
+ document.getElementById('monthCards').innerHTML=`<div class="card">Doanh số<b>${fmt(m.doanh_so)}</b></div><div class="card">Trả hàng<b>${fmt(m.tra_hang)}</b></div><div class="card">Lợi nhuận tạm tính<b>${fmt(m.loi_nhuan_tam_tinh)}</b></div><div class="card">Chi phí anh nhập<b>${fmt(tot)}</b></div><div class="card">Lợi nhuận sau chi phí<b>${fmt(m.loi_nhuan_tam_tinh-tot)}</b></div>`;
+ document.getElementById('expList').innerHTML=ex.length?`<table><tr><th>Chi phí</th><th>Số tiền</th><th></th></tr>${ex.map((e,i)=>`<tr><td>${esc(e.name)}</td><td>${fmt(e.amt)}</td><td><button class="btn2" onclick="delExp(${i})">Xoá</button></td></tr>`).join('')}</table>`:'<p class="muted">Chưa nhập chi phí nào cho tháng này.</p>'}
+renderMonth();
+document.getElementById('days').innerHTML=D.ngay.map((d,i)=>`<div class="day" onclick="const e=document.getElementById('day${i}');e.hidden=!e.hidden"><b>${d.ngay}</b> · Doanh số <b>${fmt(d.doanh_so)}</b> · Trả hàng ${fmt(d.tra_hang)} · ${d.so_don} đơn <span class="muted">(bấm để xem đơn)</span><div id="day${i}" hidden onclick="event.stopPropagation()"><p class="muted">${esc(d.ghi_chu)}</p><table><tr><th>Giờ</th><th>Khách</th><th>Sản phẩm mua</th><th>Tổng tiền</th></tr>${d.don.map(o=>`<tr><td>${o.gio}</td><td>${esc(o.khach)}</td><td>${esc(o.mon)}</td><td>${fmt(o.tong)}</td></tr>`).join('')}</table><p class="muted">Lợi nhuận từng món: tạm tính theo file lợi nhuận cũ khi khớp món, phần chưa khớp chưa tính được.</p></div></div>`).join('');
+/* Trang 2 */
+document.getElementById('best').innerHTML=`<table><tr><th>Món bán chạy T9/2026</th><th>SL bán</th><th>Doanh thu</th><th>Tồn nay</th></tr>${(D.ban_chay_theo_thang['T9/2026']||[]).map(x=>`<tr><td>${esc(x.ten)}</td><td>${x.sl_ban} ${esc(x.dv)}</td><td>${fmt(x.doanh_thu)}</td><td>${x.ton}</td></tr>`).join('')}</table>`;
+function hsdKey(s){if(!s)return'9999';const[a,b,c]=s.split('/');return c+b+a}
+function renderInv(){const q=norm(document.getElementById('iq').value),st=document.getElementById('ist').value,sort=document.getElementById('isort').value;
+ let list=D.ton_kho.filter(x=>!q||norm(x.ten).includes(q));
+ if(st==='het')list=list.filter(x=>x.ton<=0);if(st==='sap')list=list.filter(x=>x.ton>0&&x.ton<=3);if(st==='con')list=list.filter(x=>x.ton>3);
+ list=[...list].sort((a,b)=>sort==='hsd'?hsdKey(a.hsd).localeCompare(hsdKey(b.hsd)):sort==='low'?a.ton-b.ton:b.ton-a.ton);
+ document.getElementById('inv').innerHTML=`<p class="muted">${list.length} món</p><table><tr><th>Món hàng</th><th>Tồn</th><th>Hạn sử dụng</th><th>Giá bán</th><th>Tình trạng</th></tr>${list.map(x=>`<tr><td>${esc(x.ten)}</td><td><b>${x.ton}</b> ${esc(x.dv)}</td><td>${esc(x.hsd)||'—'}</td><td>${fmt(x.gia_ban)}</td><td>${x.ton<=0?'<span class="tag red">Hết hàng</span>':x.ton<=3?'<span class="tag">Sắp hết</span>':'<span class="tag green">Còn hàng</span>'}</td></tr>`).join('')}</table>`}
+renderInv();
+/* Trang 3 đặt hàng */
+let cart={};try{cart=JSON.parse(localStorage.getItem('baonong-don'))||{}}catch(e){}
+const pick={};
+function saveCart(){localStorage.setItem('baonong-don',JSON.stringify(cart))}
+function renderOrder(){const q=norm(document.getElementById('oq').value),f=document.getElementById('ofilter').value;
+ let list=D.ton_kho.map((x,i)=>({...x,id:i})).filter(x=>!q||norm(x.ten).includes(q));
+ if(f==='con')list=list.filter(x=>x.ton>0);if(f==='het')list=list.filter(x=>x.ton<=0);if(f==='sap')list=list.filter(x=>x.ton>0&&x.ton<=3);
+ list.sort((a,b)=>a.ton-b.ton||a.ten.localeCompare(b.ten,'vi'));
+ document.getElementById('orderList').innerHTML=list.slice(0,200).map(x=>{const p=pick[x.id]||{qty:0,unit:x.dv},inCart=cart[x.id];
+ return `<div class="prod"><div style="flex:1"><b>${esc(x.ten)}</b><div class="muted">Tồn ${x.ton} ${esc(x.dv)} · HSD ${esc(x.hsd)||'—'} · ${fmt(x.gia_ban)}</div></div>
+ <div style="text-align:right"><button class="pm" onclick="chg(${x.id},-1)">−</button> <input class="qty" type="number" min="0" value="${p.qty}" onchange="setPick(${x.id},this.value)"> <button class="pm" onclick="chg(${x.id},1)">+</button>
+ <select style="width:auto;padding:7px" onchange="setUnit(${x.id},this.value)">${['BAO','THÙNG','GÓI','CHAI','BỘ','CÁI','HỘP','CAN','XÔ'].map(u=>`<option ${u===p.unit?'selected':''}>${u}</option>`).join('')}</select>
+ <div style="margin-top:6px"><button class="${inCart?'btn-orange':'btn2'}" onclick="addCart(${x.id})">${inCart?`Đã đặt: ${inCart.qty} ${esc(inCart.unit)}`:'Thêm vào đơn'}</button></div></div></div>`}).join('')+(list.length>200?`<p class="muted">Hiện 200/${list.length} món, anh gõ tìm để thu hẹp.</p>`:'');
+ renderCart()}
+function chg(id,d){const p=pick[id]=pick[id]||{qty:0,unit:D.ton_kho[id].dv};p.qty=Math.max(0,p.qty+d);renderOrder()}
+function setPick(id,v){const p=pick[id]=pick[id]||{qty:0,unit:D.ton_kho[id].dv};p.qty=Math.max(0,+v||0)}
+function setUnit(id,v){const p=pick[id]=pick[id]||{qty:0,unit:D.ton_kho[id].dv};p.unit=v}
+function addCart(id){const p=pick[id];if(!p||!p.qty)return alert('Anh chọn số lượng trước.');cart[id]={qty:p.qty,unit:p.unit,note:(cart[id]||{}).note||''};saveCart();renderOrder()}
+function renderCart(){const ids=Object.keys(cart);
+ document.getElementById('cartBox').innerHTML=ids.length?`<h3>Đơn đang soạn (${ids.length} món)</h3><table><tr><th>Món</th><th>Đặt thêm</th><th>Đang còn</th><th>Ghi chú</th><th></th></tr>${ids.map(id=>{const x=D.ton_kho[id],c=cart[id];return `<tr><td>${esc(x.ten)}</td><td><button class="pm" onclick="cartChg(${id},-1)">−</button> <input class="qty" type="number" min="0" value="${c.qty}" onchange="cartSet(${id},this.value)"> <button class="pm" onclick="cartChg(${id},1)">+</button> <select style="width:auto;padding:7px" onchange="cartUnit(${id},this.value)">${['BAO','THÙNG','GÓI','CHAI','BỘ','CÁI','HỘP','CAN','XÔ'].map(u=>`<option ${u===c.unit?'selected':''}>${u}</option>`).join('')}</select></td><td>${x.ton}</td><td><input value="${esc(c.note)}" placeholder="Ghi chú" onchange="cartNote(${id},this.value)"></td><td><button class="btn2" onclick="delCart(${id})">Xoá</button></td></tr>`}).join('')}</table>
+ <div class="row" style="margin-top:10px"><button class="btn2" onclick="copyOrder()">Sao chép đơn</button><button class="btn" onclick="downloadOrder()">Tải Excel mẫu (CSV)</button></div>`:'<p class="muted">Đơn trống. Chọn món bên dưới để thêm vào đơn.</p>'}
+function cartChg(id,d){cart[id].qty=Math.max(0,cart[id].qty+d);if(!cart[id].qty)delete cart[id];saveCart();renderOrder()}
+function cartSet(id,v){cart[id].qty=Math.max(0,+v||0);if(!cart[id].qty)delete cart[id];saveCart();renderOrder()}
+function cartUnit(id,v){cart[id].unit=v;saveCart();renderOrder()}
+function cartNote(id,v){cart[id].note=v;saveCart()}
+function delCart(id){delete cart[id];saveCart();renderOrder()}
+function orderTitle(){const n=new Date();return `NGÀY ${String(n.getDate()).padStart(2,'0')}/${String(n.getMonth()+1).padStart(2,'0')}/${n.getFullYear()} HÀNG ĐL BẢO NÔNG CẦN NHẬP THÊM`}
+function copyOrder(){const lines=Object.entries(cart).map(([id,c],i)=>`${i+1}. ${D.ton_kho[id].ten} — đặt ${c.qty} ${c.unit} (đang còn ${D.ton_kho[id].ton})${c.note?' — '+c.note:''}`);
+ const text=orderTitle()+'\n'+lines.join('\n');navigator.clipboard?navigator.clipboard.writeText(text).then(()=>alert('Đã sao chép đơn.')):prompt('Sao chép đơn:',text)}
+function downloadOrder(){const rows=[['STT','TÊN HÀNG','ĐẶT THÊM','ĐANG CÒN','GHI CHÚ'],...Object.entries(cart).map(([id,c],i)=>[i+1,D.ton_kho[id].ten,`${c.qty} ${c.unit}`,D.ton_kho[id].ton,c.note])];
+ const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='HÀNG ĐL BẢO NÔNG CẦN NHẬP THÊM.csv';a.click()}
+renderOrder();
+</script></body></html>
